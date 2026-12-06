@@ -208,6 +208,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                     $router->put('places/{id}', 'CustomerController@updatePlace');
                     $router->delete('places/{id}', 'CustomerController@deletePlace');
                     $router->get('orders', 'CustomerController@orders');
+                    $router->get('fare-proposals', 'CustomerFareProposalController@query');
+                    $router->get('fare-proposals/{id}', 'CustomerFareProposalController@find');
                     $router->post('orders', 'CustomerController@createOrder');
                     $router->get('orders/{id}', 'CustomerController@findOrder');
                     $router->post('orders/{id}/dispatch', 'CustomerController@dispatchOrder');
