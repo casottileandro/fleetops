@@ -1,0 +1,66 @@
+<?php
+
+namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
+
+use Fleetbase\FleetOps\Models\PassengerFareProposal;
+use Fleetbase\FleetOps\Support\CustomerAuth;
+use Fleetbase\Http\Controllers\Controller;
+
+/** The signed-in passenger may read only their own unexpired price proposals. */
+class CustomerFareProposalController extends Controller
+{
+    public function query()
+    {
+        $customer = CustomerAuth::current();
+        $company  = session('company');
+        if (!$customer || !$company || $customer->company_uuid !== $company) {
+            return response()->apiError('Not authenticated.', 401);
+        }
+
+        $rows = PassengerFareProposal::with('order')->where('company_uuid', $company)
+            ->where('customer_uuid', $customer->uuid)
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->latest()
+            ->limit(20)
+            ->get();
+
+        return response()->json(['data' => $rows->map(fn (PassengerFareProposal $row) => static::publicRow($row))->values()]);
+    }
+
+    public function find(string $id)
+    {
+        $customer = CustomerAuth::current();
+        $company  = session('company');
+        if (!$customer || !$company || $customer->company_uuid !== $company) {
+            return response()->apiError('Not authenticated.', 401);
+        }
+
+        $row = PassengerFareProposal::with('order')->where('uuid', $id)
+            ->where('company_uuid', $company)
+            ->where('customer_uuid', $customer->uuid)
+            ->where('status', 'pending')
+            ->where('expires_at', '>', now())
+            ->first();
+
+        return $row ? response()->json(static::publicRow($row)) : response()->apiError('Proposal not found.', 404);
+    }
+
+    protected static function publicRow(PassengerFareProposal $row): array
+    {
+        return [
+            'id'           => $row->uuid,
+            'origin'       => $row->origin,
+            'order_id'     => $row->order?->public_id,
+            'status'       => $row->status,
+            'fare_amount'  => $row->fare_amount,
+            'customer_fee' => $row->customer_fee,
+            'total'        => $row->customer_total,
+            'currency'     => $row->currency,
+            'pickup'       => $row->pickup,
+            'dropoff'      => $row->dropoff,
+            'expires_at'   => $row->expires_at?->toISOString(),
+            'version'      => $row->version,
+        ];
+    }
+}
