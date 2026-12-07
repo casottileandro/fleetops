@@ -39,6 +39,7 @@ return new class extends Migration {
             $table->timestamp('decided_at')->nullable();
             $table->json('meta')->nullable();
             $table->timestamps();
+            $table->softDeletes();
 
             $table->unique(['company_uuid', 'driver_uuid', 'idempotency_key'], 'passenger_fare_proposals_idempotency_unique');
             $table->index(['company_uuid', 'customer_uuid', 'status', 'expires_at'], 'passenger_fare_proposals_customer_pending_index');
