@@ -17,7 +17,7 @@ function passengerFareControllerDatabase(): SQLiteConnection
     $resolver->setDefaultConnection('mysql');
     EloquentModel::setConnectionResolver($resolver);
     Schema::swap($connection->getSchemaBuilder());
-    (require dirname(__DIR__, 4) . '/migrations/2026_12_06_000001_create_passenger_fare_proposals_table.php')->up();
+    (require dirname(__DIR__, 5) . '/migrations/2026_12_06_000001_create_passenger_fare_proposals_table.php')->up();
 
     return $connection;
 }
