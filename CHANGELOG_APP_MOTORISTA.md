@@ -31,3 +31,7 @@
 
 - O CI PHP 47936718847 passou instalação, auditoria, lint e testes, mas não atingiu a meta de cobertura de 100% (99,93%).
 - Adicionado teste de integração da consulta do passageiro em SQLite em memória, incluindo autenticação, isolamento por empresa e passageiro, expiração, status pendente, campos públicos e relacionamentos. A execução 47939897329 ainda está na fila do GitHub Actions; a cobertura nova não foi confirmada.
+
+## Ajustes de CI — 7 de dezembro de 2026
+
+- Corrigida a migração da proposta para criar `deleted_at`, exigido pelo modelo com soft delete. O teste isolado da proposta passou (execução 47946544565); a suíte PHP completa está em execução.
