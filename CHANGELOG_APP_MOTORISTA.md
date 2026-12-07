@@ -10,5 +10,6 @@
 
 ## Verificação — 7 de dezembro de 2026
 
-- Actions habilitadas pelo proprietário no fork FleetOps. Uma nova alteração no PR aciona o PHP CI para conferir dependências, lint e testes.
-- A migração ainda precisa ser exercitada em banco de teste antes de qualquer implantação; não foi aplicada em produção.
+- Actions habilitadas pelo proprietário no fork FleetOps. O PHP CI do repositório foi executado, mas a instalação de dependências falhou: `fleetbase/core-api` exige a cadeia `laravel-notification-channels/apn` → `edamov/pushok` → `web-token/jwt-library ^3.0`, cujas versões encontradas foram bloqueadas por avisos de segurança do Composer. A proteção não foi desativada; lint e testes completos não foram executados.
+- Adicionado workflow isolado de PHP 8.2 com dependências de teste próprias, sem mudar a instalação principal. Sintaxe, 3 testes das regras (14 verificações) e 1 teste da migração em SQLite (6 verificações) passaram na execução 47756640915.
+- A migração foi aplicada e revertida somente no SQLite em memória do CI; não foi aplicada em produção nem validada em MySQL. Corrigir a dependência bloqueada e executar o CI completo continua obrigatório antes da publicação.
