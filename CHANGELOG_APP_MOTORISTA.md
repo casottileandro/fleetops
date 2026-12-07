@@ -13,3 +13,9 @@
 - Actions habilitadas pelo proprietário no fork FleetOps. O PHP CI do repositório foi executado, mas a instalação de dependências falhou: `fleetbase/core-api` exige a cadeia `laravel-notification-channels/apn` → `edamov/pushok` → `web-token/jwt-library ^3.0`, cujas versões encontradas foram bloqueadas por avisos de segurança do Composer. A proteção não foi desativada; lint e testes completos não foram executados.
 - Adicionado workflow isolado de PHP 8.2 com dependências de teste próprias, sem mudar a instalação principal. Sintaxe, 3 testes das regras (14 verificações) e 1 teste da migração em SQLite (6 verificações) passaram na execução 47756640915.
 - A migração foi aplicada e revertida somente no SQLite em memória do CI; não foi aplicada em produção nem validada em MySQL. Corrigir a dependência bloqueada e executar o CI completo continua obrigatório antes da publicação.
+
+## Investigação da dependência — 7 de dezembro de 2026
+
+- O `composer.lock` do Fleetbase ainda fixa `laravel-notification-channels/apn v5.5.0` → `edamov/pushok 0.18.1` → `web-token/jwt-library 3.4.13`. A linha APN 5.5 exige Pushok ^0.18; Pushok 0.19.1 já admite JWT ^4.0, mas APN 6.x exige PHP ^8.4.
+- O Dockerfile e o CI atuais do Fleetbase usam PHP 8.2. Para uma correção suportada, planejar a migração testada do runtime para PHP 8.4 e atualização do Core API para APN 6.x, exigindo ajuste da dependência no Core API (não incluído nos quatro forks atuais). Restringir a escolha a Pushok ^0.19 e a uma versão JWT sem avisos; validar o conjunto com Composer, `composer audit`, CI completo e envio APNs de teste.
+- Alternativa se a migração de runtime não for viável: manter PHP 8.2 e preparar um backport verificável de APN 5.5 compatível com Pushok 0.19, com testes de envio; não usar alias falso de versão nem desligar o bloqueio de advisories. Nenhuma dessas alterações de dependência foi aplicada ainda.
