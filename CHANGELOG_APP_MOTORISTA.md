@@ -26,3 +26,8 @@
 - O CI PHP 47934471411 passou lint e testes unitários, após excluir o bootstrap de testes isolados da descoberta da suíte principal. A etapa de cobertura ainda estava em andamento neste registro.
 - O Fleetbase passou a usar a branch corrigida do Core API e uma branch do Storefront, que também exigia APN 5.x; o novo `composer.lock` do Fleetbase passou na auditoria (execução 47935389188).
 - Os PRs permanecem em rascunho até validar toda a cadeia, imagem Docker e envio APNs real.
+
+## Cobertura do fluxo de consulta — 7 de dezembro de 2026
+
+- O CI PHP 47936718847 passou instalação, auditoria, lint e testes, mas não atingiu a meta de cobertura de 100% (99,93%).
+- Adicionado teste de integração da consulta do passageiro em SQLite em memória, incluindo autenticação, isolamento por empresa e passageiro, expiração, status pendente, campos públicos e relacionamentos. A execução 47939897329 ainda está na fila do GitHub Actions; a cobertura nova não foi confirmada.
