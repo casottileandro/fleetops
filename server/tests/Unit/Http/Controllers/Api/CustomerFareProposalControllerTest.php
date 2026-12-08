@@ -154,8 +154,8 @@ test('a driver offer is scoped, priced in cents and idempotent', function () {
     $pickup = ['latitude' => -20.4, 'longitude' => -42.9, 'label' => 'Oratórios'];
     $dropoff = ['latitude' => -20.4, 'longitude' => -42.8, 'label' => 'Ponte Nova'];
 
-    $offer = fn (int $fare = 2500, array $origin = $pickup, string $key = 'offer-key-1') =>
-        PassengerFareProposalOffers::create($driver, $customer, $fare, 250, 10000, $origin, $dropoff, $key);
+    $offer = fn (int $fare = 2500, ?array $origin = null, string $key = 'offer-key-1') =>
+        PassengerFareProposalOffers::create($driver, $customer, $fare, 250, 10000, $origin ?? $pickup, $dropoff, $key);
 
     $first = $offer();
     $retry = $offer();
