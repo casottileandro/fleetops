@@ -130,7 +130,7 @@ test('only the intended passenger or driver can decide a pending proposal', func
     expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-2', 'company-1'))
         ->toThrow(DomainException::class);
     expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-1', 'company-2'))
-        ->toThrow(Illuminate\\Database\\Eloquent\\ModelNotFoundException::class);
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
     expect(fn () => PassengerFareProposalDecisions::decide('expired', 'accepted', 'customer', 'customer-1', 'company-1'))
         ->toThrow(DomainException::class);
     expect(fn () => PassengerFareProposalDecisions::decide('revoke', 'revoked', 'driver', 'driver-2', 'company-1'))
