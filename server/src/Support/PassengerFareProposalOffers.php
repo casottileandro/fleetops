@@ -57,7 +57,7 @@ final class PassengerFareProposalOffers
             'dropoff'         => $dropoff,
             'idempotency_key' => $idempotencyKey,
             'expires_at'      => now()->addMinutes(15),
-        ]);
+        ])->refresh();
     }
 
     private static function validPoint(array $point): bool
