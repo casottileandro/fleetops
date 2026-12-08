@@ -4,6 +4,7 @@ use Fleetbase\FleetOps\Http\Controllers\Api\v1\CustomerFareProposalController;
 use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\PassengerFareProposal;
 use Fleetbase\FleetOps\Support\CustomerAuth;
+use Fleetbase\FleetOps\Support\PassengerFareProposalDecisions;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -103,4 +104,41 @@ test('fare proposal relationships use their matching UUIDs', function () {
     $proposal = new PassengerFareProposal();
     expect($proposal->order())->toBeInstanceOf(BelongsTo::class)
         ->and($proposal->driver())->toBeInstanceOf(BelongsTo::class);
+});
+
+test('a passenger accepts a proposal once with an incremented version', function () {
+    $connection = passengerFareControllerDatabase();
+    passengerFareControllerInsert($connection, 'offer', 'company-1', 'customer-1');
+
+    $accepted = PassengerFareProposalDecisions::decide('offer', 'accepted', 'customer', 'customer-1', 'company-1');
+
+    expect($accepted->status)->toBe('accepted')
+        ->and($accepted->version)->toBe(2)
+        ->and($accepted->decided_at)->not->toBeNull()
+        ->and($connection->table('passenger_fare_proposals')->where('uuid', 'offer')->value('status'))->toBe('accepted');
+
+    expect(fn () => PassengerFareProposalDecisions::decide('offer', 'accepted', 'customer', 'customer-1', 'company-1'))
+        ->toThrow(DomainException::class);
+});
+
+test('only the intended passenger or driver can decide a pending proposal', function () {
+    $connection = passengerFareControllerDatabase();
+    passengerFareControllerInsert($connection, 'decline', 'company-1', 'customer-1');
+    passengerFareControllerInsert($connection, 'revoke', 'company-1', 'customer-1');
+    passengerFareControllerInsert($connection, 'expired', 'company-1', 'customer-1', 'pending', -1);
+
+    expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-2', 'company-1'))
+        ->toThrow(DomainException::class);
+    expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-1', 'company-2'))
+        ->toThrow(Illuminate\\Database\\Eloquent\\ModelNotFoundException::class);
+    expect(fn () => PassengerFareProposalDecisions::decide('expired', 'accepted', 'customer', 'customer-1', 'company-1'))
+        ->toThrow(DomainException::class);
+    expect(fn () => PassengerFareProposalDecisions::decide('revoke', 'revoked', 'driver', 'driver-2', 'company-1'))
+        ->toThrow(DomainException::class);
+
+    $declined = PassengerFareProposalDecisions::decide('decline', 'declined', 'customer', 'customer-1', 'company-1');
+    $revoked  = PassengerFareProposalDecisions::decide('revoke', 'revoked', 'driver', 'driver-1', 'company-1');
+    expect($declined->status)->toBe('declined')
+        ->and($revoked->status)->toBe('revoked')
+        ->and($connection->table('passenger_fare_proposals')->where('uuid', 'expired')->value('status'))->toBe('pending');
 });
