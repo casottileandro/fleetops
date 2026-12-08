@@ -35,3 +35,7 @@
 ## Ajustes de CI — 7 de dezembro de 2026
 
 - Corrigida a migração da proposta para criar `deleted_at`, exigido pelo modelo com soft delete. O teste isolado da proposta passou (execução 47946544565); a suíte PHP completa está em execução.
+
+## CI confirmado — 8 de dezembro de 2026
+
+- Após adicionar `deleted_at`, o PHP CI 47947140007 passou integralmente, inclusive a cobertura exigida. O contrato de API, o CI Ember e os checks isolados da proposta também passaram na revisão do PR.
