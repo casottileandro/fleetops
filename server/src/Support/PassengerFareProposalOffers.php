@@ -7,6 +7,7 @@ use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\PassengerFareProposal;
 use InvalidArgumentException;
+use Illuminate\Support\Str;
 
 /** Creates a driver offer; fee and fare ceiling are supplied by trusted server policy. */
 final class PassengerFareProposalOffers
@@ -45,6 +46,7 @@ final class PassengerFareProposalOffers
         }
 
         return PassengerFareProposal::create([
+            'uuid'            => (string) Str::uuid(),
             'company_uuid'    => $driver->company_uuid,
             'driver_uuid'     => $driver->uuid,
             'customer_uuid'   => $customer->uuid,
