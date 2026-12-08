@@ -46,3 +46,9 @@
 - O serviço ainda não está exposto como rota de aceite nem cria ordem, cobrança ou notificação. Essas integrações são necessárias antes de disponibilizar o fluxo aos aplicativos. CI desta revisão em andamento.
 
 - O PHP CI 48046874587 concluiu com sucesso, incluindo testes e cobertura. O serviço interno de decisão está validado nessa revisão, mas permanece sem rota pública e sem criação da corrida.
+
+## Criação interna da oferta — 8 de dezembro de 2026
+
+- Adicionado serviço que grava uma oferta do motorista para um contato passageiro da mesma empresa, com valor em centavos, taxa e teto fornecidos por política confiável do servidor, origem/destino válidos, validade de 15 minutos e chave de idempotência. O mesmo pedido repetido retorna a oferta original; reutilizar a chave com termos diferentes é recusado.
+- A chave única no banco impede duas linhas para a mesma chave e motorista. A tentativa simultânea que perder a disputa ainda pode receber erro de chave única e deverá ser tratada na futura rota HTTP; o serviço ainda não está exposto e não envia notificações.
+- Os testes da criação cobrem escopo da empresa, valores, repetição e entradas inválidas. CI completo desta revisão ainda em execução.
