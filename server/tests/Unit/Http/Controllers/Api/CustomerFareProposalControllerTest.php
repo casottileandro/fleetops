@@ -2,9 +2,11 @@
 
 use Fleetbase\FleetOps\Http\Controllers\Api\v1\CustomerFareProposalController;
 use Fleetbase\FleetOps\Models\Contact;
+use Fleetbase\FleetOps\Models\Driver;
 use Fleetbase\FleetOps\Models\PassengerFareProposal;
 use Fleetbase\FleetOps\Support\CustomerAuth;
 use Fleetbase\FleetOps\Support\PassengerFareProposalDecisions;
+use Fleetbase\FleetOps\Support\PassengerFareProposalOffers;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -141,4 +143,37 @@ test('only the intended passenger or driver can decide a pending proposal', func
     expect($declined->status)->toBe('declined')
         ->and($revoked->status)->toBe('revoked')
         ->and($connection->table('passenger_fare_proposals')->where('uuid', 'expired')->value('status'))->toBe('pending');
+});
+
+test('a driver offer is scoped, priced in cents and idempotent', function () {
+    $connection = passengerFareControllerDatabase();
+    $driver = new Driver();
+    $driver->forceFill(['uuid' => 'driver-1', 'company_uuid' => 'company-1']);
+    $customer = new Contact();
+    $customer->forceFill(['uuid' => 'customer-1', 'company_uuid' => 'company-1', 'type' => 'customer']);
+    $pickup = ['latitude' => -20.4, 'longitude' => -42.9, 'label' => 'Oratórios'];
+    $dropoff = ['latitude' => -20.4, 'longitude' => -42.8, 'label' => 'Ponte Nova'];
+
+    $offer = fn (int $fare = 2500, array $origin = $pickup, string $key = 'offer-key-1') =>
+        PassengerFareProposalOffers::create($driver, $customer, $fare, 250, 10000, $origin, $dropoff, $key);
+
+    $first = $offer();
+    $retry = $offer();
+
+    expect($first->uuid)->toBe($retry->uuid)
+        ->and($first->company_uuid)->toBe('company-1')
+        ->and($first->driver_uuid)->toBe('driver-1')
+        ->and($first->customer_uuid)->toBe('customer-1')
+        ->and($first->customer_total)->toBe(2750)
+        ->and($first->status)->toBe('pending')
+        ->and($first->expires_at->greaterThan(now()))->toBeTrue()
+        ->and($connection->table('passenger_fare_proposals')->count())->toBe(1);
+    expect(fn () => $offer(3000))->toThrow(DomainException::class);
+    expect(fn () => $offer(2500, ['latitude' => 999, 'longitude' => -42.9, 'label' => 'Bad']))
+        ->toThrow(InvalidArgumentException::class);
+    expect(fn () => $offer(2500, $pickup, 'short'))->toThrow(InvalidArgumentException::class);
+    expect(fn () => $offer(20000, $pickup, 'different-key'))->toThrow(InvalidArgumentException::class);
+
+    $customer->company_uuid = 'company-2';
+    expect(fn () => $offer(2500, $pickup, 'different-key'))->toThrow(DomainException::class);
 });
