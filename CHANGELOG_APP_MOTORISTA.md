@@ -39,3 +39,8 @@
 ## CI confirmado — 8 de dezembro de 2026
 
 - Após adicionar `deleted_at`, o PHP CI 47947140007 passou integralmente, inclusive a cobertura exigida. O contrato de API, o CI Ember e os checks isolados da proposta também passaram na revisão do PR.
+
+## Decisão da proposta — 8 de dezembro de 2026
+
+- Adicionado serviço interno que bloqueia a linha da proposta em uma transação antes de registrar aceite, recusa ou revogação. Ele verifica empresa, identidade do passageiro/motorista, status e vencimento; grava data da decisão e incrementa a versão. Testes verificam decisão única, isolamento entre contas e expiração.
+- O serviço ainda não está exposto como rota de aceite nem cria ordem, cobrança ou notificação. Essas integrações são necessárias antes de disponibilizar o fluxo aos aplicativos. CI desta revisão em andamento.
