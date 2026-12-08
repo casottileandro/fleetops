@@ -52,3 +52,5 @@
 - Adicionado serviço que grava uma oferta do motorista para um contato passageiro da mesma empresa, com valor em centavos, taxa e teto fornecidos por política confiável do servidor, origem/destino válidos, validade de 15 minutos e chave de idempotência. O mesmo pedido repetido retorna a oferta original; reutilizar a chave com termos diferentes é recusado.
 - A chave única no banco impede duas linhas para a mesma chave e motorista. A tentativa simultânea que perder a disputa ainda pode receber erro de chave única e deverá ser tratada na futura rota HTTP; o serviço ainda não está exposto e não envia notificações.
 - Os testes da criação cobrem escopo da empresa, valores, repetição e entradas inválidas. CI completo desta revisão ainda em execução.
+
+- A primeira execução detectou erro de sintaxe na fixture de teste, corrigido; a segunda revelou que o modelo não gera `uuid` nesta criação. O serviço agora gera o UUID explicitamente. Nova validação em andamento; nenhuma rota foi disponibilizada.
