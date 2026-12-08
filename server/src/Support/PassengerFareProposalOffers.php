@@ -45,8 +45,7 @@ final class PassengerFareProposalOffers
             return $prior;
         }
 
-        return PassengerFareProposal::create([
-            'uuid'            => (string) Str::uuid(),
+        $proposal = new PassengerFareProposal([
             'company_uuid'    => $driver->company_uuid,
             'driver_uuid'     => $driver->uuid,
             'customer_uuid'   => $customer->uuid,
@@ -59,7 +58,11 @@ final class PassengerFareProposalOffers
             'dropoff'         => $dropoff,
             'idempotency_key' => $idempotencyKey,
             'expires_at'      => now()->addMinutes(15),
-        ])->refresh();
+        ]);
+        $proposal->uuid = (string) Str::uuid();
+        $proposal->save();
+
+        return $proposal->refresh();
     }
 
     private static function validPoint(array $point): bool
