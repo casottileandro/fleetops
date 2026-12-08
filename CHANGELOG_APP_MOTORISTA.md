@@ -44,3 +44,5 @@
 
 - Adicionado serviço interno que bloqueia a linha da proposta em uma transação antes de registrar aceite, recusa ou revogação. Ele verifica empresa, identidade do passageiro/motorista, status e vencimento; grava data da decisão e incrementa a versão. Testes verificam decisão única, isolamento entre contas e expiração.
 - O serviço ainda não está exposto como rota de aceite nem cria ordem, cobrança ou notificação. Essas integrações são necessárias antes de disponibilizar o fluxo aos aplicativos. CI desta revisão em andamento.
+
+- O PHP CI 48046874587 concluiu com sucesso, incluindo testes e cobertura. O serviço interno de decisão está validado nessa revisão, mas permanece sem rota pública e sem criação da corrida.
