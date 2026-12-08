@@ -54,3 +54,5 @@
 - Os testes da criação cobrem escopo da empresa, valores, repetição e entradas inválidas. CI completo desta revisão ainda em execução.
 
 - A primeira execução detectou erro de sintaxe na fixture de teste, corrigido; a segunda revelou que o modelo não gera `uuid` nesta criação. O serviço agora gera o UUID explicitamente. Nova validação em andamento; nenhuma rota foi disponibilizada.
+
+- A revisão com UUID atribuído fora da atribuição em massa passou no PHP CI 48173683748, incluindo testes e cobertura. A criação interna está validada; a rota HTTP, política de taxa/teto por empresa, envio ao passageiro e criação da corrida após aceite continuam pendentes.
