@@ -179,6 +179,8 @@ class RestrictDriverToken
         'OrderController@create'                  => 'driver-order',
         // The Waypoints step of a new order: road distance and time, and the best order of its waypoints.
         'DriverOrderController@preview'           => 'driver-creates-orders',
+        // The controller also checks its own company fare ceiling and driver token.
+        'DriverFareProposalController@create'     => 'allow',
         // Customers to name on that new order, or on one of its waypoints: the organisation's
         // customers, id, name, phone and email only (the controller scopes it).
         'NavigatorCustomerController@search'      => 'driver-creates-orders',
