@@ -64,3 +64,9 @@
 - CI desta alteração em andamento.
 
 - O PHP CI 48283675689 concluiu com sucesso, incluindo lint, testes e cobertura. O contrato Postman e os checks isolados também passaram. A rota de recusa está validada em CI, sem mesclagem ou publicação.
+
+## Oferta do motorista — 9 de dezembro de 2026
+
+- Criada a rota `POST /v1/navigator/fare-proposals`, limitada a 10 chamadas por minuto, que exige token pessoal de motorista, empresa da sessão, passageiro cadastrado na mesma empresa, tarifa inteira em centavos, origem/destino válidos e cabeçalho `Idempotency-Key`. A repetição da mesma proposta retorna o registro existente; reutilizar a chave com condições diferentes retorna conflito.
+- A empresa precisa habilitar `allowDriverCreateOrders` e definir `fareProposalMaxCents` nas configurações do Navigator; o teto começa em zero e desabilita as ofertas. O valor não vem do aplicativo. Antes da escolha do meio de pagamento, a taxa de cartão é zero nesta proposta e deverá ser calculada e apresentada antes do aceite.
+- Testes de autenticação, isolamento por empresa/tipo de contato, teto, entrada inválida e repetição adicionados. CI pendente nesta revisão. Ainda faltam a interface do motorista, seleção de pagamento, a tarifa de cartão, aceite que crie a corrida e notificação ao passageiro. Nenhuma cobrança é efetuada pela rota.
