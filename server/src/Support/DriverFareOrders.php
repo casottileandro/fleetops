@@ -66,9 +66,7 @@ final class DriverFareOrders
             'orchestrator_priority' => 50,
             'meta' => ['fare_proposal_uuid' => $proposal->uuid],
         ]);
-        if (!$order->purchaseServiceQuote($quote)) {
-            throw new DomainException('Could not attach the accepted fare to the trip.');
-        }
+        $order->purchaseServiceQuote($quote);
 
         $order->refresh();
         $rate = PurchaseRate::where('uuid', $order->purchase_rate_uuid)->firstOrFail();
