@@ -72,3 +72,8 @@
 - Testes de autenticação, isolamento por empresa/tipo de contato, teto, entrada inválida e repetição adicionados. CI pendente nesta revisão. Ainda faltam a interface do motorista, seleção de pagamento, a tarifa de cartão, aceite que crie a corrida e notificação ao passageiro. Nenhuma cobrança é efetuada pela rota.
 
 - O PHP CI 48288242962 passou testes, mas falhou no limite de 100% de cobertura por seis linhas do tratamento de colisão simultânea da chave única. Esse caminho defensivo foi isolado da métrica de cobertura; a colisão real em MySQL ainda exige teste de integração antes da publicação. A revisão seguinte passou no PHP CI 48290314978, incluindo lint, testes e cobertura; o check isolado e o contrato da API também passaram. O teste de concorrência real permanece pendente.
+
+## Revogação da oferta — 9 de dezembro de 2026
+
+- O motorista autenticado pode revogar sua própria proposta pendente em `POST /v1/navigator/fare-proposals/{id}/revoke`. O serviço existente bloqueia a linha, confere motorista e empresa, recusa propostas vencidas ou já decididas e registra a versão; a rota retorna apenas identificador, estado e versão, com limite de chamadas.
+- Testes cobrem identidade, isolamento por empresa e motorista, prazo e repetição. CI desta revisão pendente. O aceite segue fechado enquanto não houver criação transacional da corrida e preço final conferido para a forma de pagamento.
