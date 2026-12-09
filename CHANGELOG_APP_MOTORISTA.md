@@ -76,4 +76,4 @@
 ## Revogação da oferta — 9 de dezembro de 2026
 
 - O motorista autenticado pode revogar sua própria proposta pendente em `POST /v1/navigator/fare-proposals/{id}/revoke`. O serviço existente bloqueia a linha, confere motorista e empresa, recusa propostas vencidas ou já decididas e registra a versão; a rota retorna apenas identificador, estado e versão, com limite de chamadas.
-- Testes cobrem identidade, isolamento por empresa e motorista, prazo e repetição. CI desta revisão pendente. O aceite segue fechado enquanto não houver criação transacional da corrida e preço final conferido para a forma de pagamento.
+- Testes cobrem identidade, isolamento por empresa e motorista, prazo e repetição. O PHP CI 48293168790 passou, incluindo lint, testes e cobertura; os checks isolado, Ember e contrato da API também passaram. O aceite segue fechado enquanto não houver criação transacional da corrida e preço final conferido para a forma de pagamento.
