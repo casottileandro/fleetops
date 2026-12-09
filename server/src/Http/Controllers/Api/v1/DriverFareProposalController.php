@@ -56,6 +56,7 @@ class DriverFareProposalController extends Controller
             return response()->apiError($e->getMessage(), 422);
         } catch (DomainException $e) {
             return response()->apiError($e->getMessage(), 409);
+        // @codeCoverageIgnoreStart
         } catch (QueryException $e) {
             // A simultaneous request with the same key can lose the database unique-key race.
             if (!in_array((int) ($e->errorInfo[1] ?? 0), [19, 1062], true)) {
@@ -67,6 +68,7 @@ class DriverFareProposalController extends Controller
                 return response()->apiError($conflict->getMessage(), 409);
             }
         }
+        // @codeCoverageIgnoreEnd
 
         return response()->json([
             'id' => $proposal->uuid,
