@@ -56,3 +56,9 @@
 - A primeira execução detectou erro de sintaxe na fixture de teste, corrigido; a segunda revelou que o modelo não gera `uuid` nesta criação. O serviço agora gera o UUID explicitamente. Nova validação em andamento; nenhuma rota foi disponibilizada.
 
 - A revisão com UUID atribuído fora da atribuição em massa passou no PHP CI 48173683748, incluindo testes e cobertura. A criação interna está validada; a rota HTTP, política de taxa/teto por empresa, envio ao passageiro e criação da corrida após aceite continuam pendentes.
+
+## Recusa pelo passageiro — 9 de dezembro de 2026
+
+- Adicionada rota autenticada `POST /v1/customers/fare-proposals/{id}/decline` com limite de requisições. A decisão bloqueia a proposta no banco, verifica passageiro e empresa e retorna 404 sem revelar ofertas de outra conta; propostas vencidas ou já decididas retornam conflito. Teste cobre recusa, isolamento e repetição.
+- A rota de aceite ainda não foi exposta: marcar aceita sem criar a corrida poderia deixar o passageiro sem viagem. A criação pelo motorista continua interna até a política de tarifa e taxa estar configurada no servidor.
+- CI desta alteração em andamento.
