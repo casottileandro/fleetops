@@ -15,10 +15,13 @@ final class PassengerFareProposalDecisions
         $connection = (new PassengerFareProposal())->getConnection();
 
         return $connection->transaction(function () use ($id, $decision, $actor, $actorUuid, $companyUuid) {
-            $proposal = PassengerFareProposal::where('uuid', $id)
-                ->where('company_uuid', $companyUuid)
-                ->lockForUpdate()
-                ->firstOrFail();
+            $query = PassengerFareProposal::where('uuid', $id)->where('company_uuid', $companyUuid);
+            if ($actor === 'customer') {
+                $query->where('customer_uuid', $actorUuid);
+            } elseif ($actor === 'driver') {
+                $query->where('driver_uuid', $actorUuid);
+            }
+            $proposal = $query->lockForUpdate()->firstOrFail();
 
             PassengerFareProposalRules::assertDecision(
                 $proposal->status,
