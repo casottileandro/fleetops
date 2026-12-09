@@ -2,6 +2,7 @@
 
 namespace Fleetbase\FleetOps\Support;
 
+use DomainException;
 use Fleetbase\FleetOps\Models\PassengerFareProposal;
 
 /**
