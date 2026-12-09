@@ -4,6 +4,9 @@ namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
 
 use Fleetbase\FleetOps\Models\PassengerFareProposal;
 use Fleetbase\FleetOps\Support\CustomerAuth;
+use Fleetbase\FleetOps\Support\PassengerFareProposalDecisions;
+use DomainException;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Fleetbase\Http\Controllers\Controller;
 
 /** The signed-in passenger may read only their own unexpired price proposals. */
@@ -44,6 +47,25 @@ class CustomerFareProposalController extends Controller
             ->first();
 
         return $row ? response()->json(static::publicRow($row)) : response()->apiError('Proposal not found.', 404);
+    }
+
+    public function decline(string $id)
+    {
+        $customer = CustomerAuth::current();
+        $company  = session('company');
+        if (!$customer || !$company || $customer->company_uuid !== $company) {
+            return response()->apiError('Not authenticated.', 401);
+        }
+
+        try {
+            $proposal = PassengerFareProposalDecisions::decide($id, 'declined', 'customer', $customer->uuid, $company);
+        } catch (ModelNotFoundException $e) {
+            return response()->apiError('Proposal not found.', 404);
+        } catch (DomainException $e) {
+            return response()->apiError($e->getMessage(), 409);
+        }
+
+        return response()->json(static::publicRow($proposal));
     }
 
     protected static function publicRow(PassengerFareProposal $row): array
