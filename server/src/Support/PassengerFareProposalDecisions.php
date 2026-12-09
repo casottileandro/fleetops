@@ -12,6 +12,10 @@ final class PassengerFareProposalDecisions
 {
     public static function decide(string $id, string $decision, string $actor, string $actorUuid, string $companyUuid): PassengerFareProposal
     {
+        if ($decision === 'accepted') {
+            throw new DomainException('Accept a proposal only together with its priced order.');
+        }
+
         $connection = (new PassengerFareProposal())->getConnection();
 
         return $connection->transaction(function () use ($id, $decision, $actor, $actorUuid, $companyUuid) {
