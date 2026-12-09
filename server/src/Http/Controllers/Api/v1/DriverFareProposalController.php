@@ -1,0 +1,84 @@
+<?php
+
+namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
+
+use DomainException;
+use Fleetbase\FleetOps\Models\Contact;
+use Fleetbase\FleetOps\Support\DriverToken;
+use Fleetbase\FleetOps\Support\NavigatorSettings;
+use Fleetbase\FleetOps\Support\PassengerFareProposalOffers;
+use Fleetbase\Http\Controllers\Controller;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use InvalidArgumentException;
+
+/** A signed-in driver proposes a fare to a passenger in the same organization. */
+class DriverFareProposalController extends Controller
+{
+    public function create(Request $request)
+    {
+        $driver = DriverToken::driver($request);
+        $company = session('company');
+        if (!$driver || !$company || $driver->company_uuid !== $company) {
+            return response()->apiError('Driver authentication required.', 401);
+        }
+
+        $settings = NavigatorSettings::get($company);
+        $maximum = $settings['fareProposalMaxCents'];
+        if (!$settings['allowDriverCreateOrders'] || $maximum <= 0) {
+            return response()->apiError('Driver fare proposals are disabled.', 403);
+        }
+
+        $customerId = $request->input('customer_id');
+        if (!is_string($customerId) || $customerId === '') {
+            return response()->apiError('A passenger is required.', 422);
+        }
+        $customer = Contact::where('company_uuid', $company)
+            ->where('type', 'customer')
+            ->where('public_id', $customerId)
+            ->first();
+        if (!$customer) {
+            return response()->apiError('Passenger not found.', 404);
+        }
+
+        $fare = $request->input('fare_amount');
+        $pickup = $request->input('pickup');
+        $dropoff = $request->input('dropoff');
+        $key = $request->header('Idempotency-Key');
+        if (!is_int($fare) || !is_array($pickup) || !is_array($dropoff) || !is_string($key)) {
+            return response()->apiError('Invalid fare, route or idempotency key.', 422);
+        }
+
+        try {
+            // The passenger has not selected a payment method; no card fee can be quoted yet.
+            $proposal = PassengerFareProposalOffers::create($driver, $customer, $fare, 0, $maximum, $pickup, $dropoff, $key);
+        } catch (InvalidArgumentException $e) {
+            return response()->apiError($e->getMessage(), 422);
+        } catch (DomainException $e) {
+            return response()->apiError($e->getMessage(), 409);
+        } catch (QueryException $e) {
+            // A simultaneous request with the same key can lose the database unique-key race.
+            if (!in_array((int) ($e->errorInfo[1] ?? 0), [19, 1062], true)) {
+                throw $e;
+            }
+            try {
+                $proposal = PassengerFareProposalOffers::create($driver, $customer, $fare, 0, $maximum, $pickup, $dropoff, $key);
+            } catch (DomainException $conflict) {
+                return response()->apiError($conflict->getMessage(), 409);
+            }
+        }
+
+        return response()->json([
+            'id' => $proposal->uuid,
+            'status' => $proposal->status,
+            'customer_id' => $customer->public_id,
+            'fare_amount' => $proposal->fare_amount,
+            'customer_fee' => $proposal->customer_fee,
+            'total' => $proposal->customer_total,
+            'currency' => $proposal->currency,
+            'pickup' => $proposal->pickup,
+            'dropoff' => $proposal->dropoff,
+            'expires_at' => $proposal->expires_at?->toISOString(),
+        ]);
+    }
+}
