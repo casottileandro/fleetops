@@ -123,11 +123,11 @@ test('only the intended passenger or driver can decide a pending proposal', func
     passengerFareControllerInsert($connection, 'revoke', 'company-1', 'customer-1');
     passengerFareControllerInsert($connection, 'expired', 'company-1', 'customer-1', 'pending', -1);
 
-    expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-2', 'company-1'))
+    expect(fn () => PassengerFareProposalDecisions::decide('decline', 'declined', 'customer', 'customer-2', 'company-1'))
         ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
-    expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-1', 'company-2'))
+    expect(fn () => PassengerFareProposalDecisions::decide('decline', 'declined', 'customer', 'customer-1', 'company-2'))
         ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
-    expect(fn () => PassengerFareProposalDecisions::decide('expired', 'accepted', 'customer', 'customer-1', 'company-1'))
+    expect(fn () => PassengerFareProposalDecisions::decide('expired', 'declined', 'customer', 'customer-1', 'company-1'))
         ->toThrow(DomainException::class);
     expect(fn () => PassengerFareProposalDecisions::decide('revoke', 'revoked', 'driver', 'driver-2', 'company-1'))
         ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
