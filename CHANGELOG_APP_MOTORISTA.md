@@ -62,3 +62,5 @@
 - Adicionada rota autenticada `POST /v1/customers/fare-proposals/{id}/decline` com limite de requisições. A decisão bloqueia a proposta no banco, verifica passageiro e empresa e retorna 404 sem revelar ofertas de outra conta; propostas vencidas ou já decididas retornam conflito. Teste cobre recusa, isolamento e repetição.
 - A rota de aceite ainda não foi exposta: marcar aceita sem criar a corrida poderia deixar o passageiro sem viagem. A criação pelo motorista continua interna até a política de tarifa e taxa estar configurada no servidor.
 - CI desta alteração em andamento.
+
+- O PHP CI 48283675689 concluiu com sucesso, incluindo lint, testes e cobertura. O contrato Postman e os checks isolados também passaram. A rota de recusa está validada em CI, sem mesclagem ou publicação.
