@@ -121,3 +121,44 @@ test('driver proposes a fare only to a passenger in their company and repeats sa
     $request->headers->remove('Idempotency-Key');
     expect($controller->create($request)->getStatusCode())->toBe(422);
 });
+
+test('only the offering driver can revoke a pending proposal', function () {
+    $controller = new DriverFareProposalController();
+    expect($controller->revoke(driverFareRequest([], false), 'own')->getStatusCode())->toBe(401);
+
+    $db = driverFareDatabase();
+    $insert = function (string $id, string $company, string $driver, int $minutes = 15) use ($db) {
+        $db->table('passenger_fare_proposals')->insert([
+            'uuid' => $id,
+            'company_uuid' => $company,
+            'driver_uuid' => $driver,
+            'customer_uuid' => 'customer-1',
+            'origin' => 'driver_initiated',
+            'status' => 'pending',
+            'currency' => 'BRL',
+            'fare_amount' => 2500,
+            'customer_fee' => 0,
+            'customer_total' => 2500,
+            'pickup' => json_encode(['latitude' => -20.4, 'longitude' => -42.9, 'label' => 'Oratórios']),
+            'dropoff' => json_encode(['latitude' => -20.4, 'longitude' => -42.8, 'label' => 'Ponte Nova']),
+            'expires_at' => now()->addMinutes($minutes),
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    };
+    $insert('own', 'company-1', 'driver-1');
+    $insert('another-driver', 'company-1', 'driver-2');
+    $insert('another-company', 'company-2', 'driver-1');
+    $insert('expired', 'company-1', 'driver-1', -1);
+    session(['company' => 'company-1']);
+
+    expect($controller->revoke(driverFareRequest(), 'another-driver')->getStatusCode())->toBe(404)
+        ->and($controller->revoke(driverFareRequest(), 'another-company')->getStatusCode())->toBe(404)
+        ->and($controller->revoke(driverFareRequest(), 'expired')->getStatusCode())->toBe(409);
+
+    $revoked = $controller->revoke(driverFareRequest(), 'own');
+    expect($revoked->getStatusCode())->toBe(200)
+        ->and($revoked->getData(true))->toBe(['id' => 'own', 'status' => 'revoked', 'version' => 2])
+        ->and($controller->revoke(driverFareRequest(), 'own')->getStatusCode())->toBe(409)
+        ->and($db->table('passenger_fare_proposals')->where('uuid', 'own')->value('status'))->toBe('revoked');
+});
