@@ -130,13 +130,13 @@ test('only the intended passenger or driver can decide a pending proposal', func
     passengerFareControllerInsert($connection, 'expired', 'company-1', 'customer-1', 'pending', -1);
 
     expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-2', 'company-1'))
-        ->toThrow(DomainException::class);
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
     expect(fn () => PassengerFareProposalDecisions::decide('decline', 'accepted', 'customer', 'customer-1', 'company-2'))
         ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
     expect(fn () => PassengerFareProposalDecisions::decide('expired', 'accepted', 'customer', 'customer-1', 'company-1'))
         ->toThrow(DomainException::class);
     expect(fn () => PassengerFareProposalDecisions::decide('revoke', 'revoked', 'driver', 'driver-2', 'company-1'))
-        ->toThrow(DomainException::class);
+        ->toThrow(Illuminate\Database\Eloquent\ModelNotFoundException::class);
 
     $declined = PassengerFareProposalDecisions::decide('decline', 'declined', 'customer', 'customer-1', 'company-1');
     $revoked  = PassengerFareProposalDecisions::decide('revoke', 'revoked', 'driver', 'driver-1', 'company-1');
@@ -176,4 +176,30 @@ test('a driver offer is scoped, priced in cents and idempotent', function () {
 
     $customer->company_uuid = 'company-2';
     expect(fn () => $offer(2500, $pickup, 'different-key'))->toThrow(DomainException::class);
+});
+
+test('passenger declines only their own pending proposal', function () {
+    $controller = new CustomerFareProposalController();
+    expect($controller->decline('offer')->getStatusCode())->toBe(401);
+
+    $connection = passengerFareControllerDatabase();
+    passengerFareControllerInsert($connection, 'offer', 'company-1', 'customer-1');
+    passengerFareControllerInsert($connection, 'another', 'company-1', 'customer-2');
+    passengerFareControllerInsert($connection, 'foreign', 'company-2', 'customer-1');
+    passengerFareControllerInsert($connection, 'expired-offer', 'company-1', 'customer-1', 'pending', -1);
+    $customer = new Contact();
+    $customer->forceFill(['uuid' => 'customer-1', 'company_uuid' => 'company-1']);
+    session(['company' => 'company-1']);
+    CustomerAuth::setCurrent($customer);
+
+    $declined = $controller->decline('offer');
+    expect($declined->getStatusCode())->toBe(200)
+        ->and($declined->getData(true)['status'])->toBe('declined')
+        ->and($declined->getData(true)['version'])->toBe(2)
+        ->and($controller->query()->getData(true)['data'])->toBe([])
+        ->and($controller->decline('offer')->getStatusCode())->toBe(409)
+        ->and($controller->decline('another')->getStatusCode())->toBe(404)
+        ->and($controller->decline('foreign')->getStatusCode())->toBe(404)
+        ->and($controller->decline('expired-offer')->getStatusCode())->toBe(409)
+        ->and($connection->table('passenger_fare_proposals')->where('uuid', 'another')->value('status'))->toBe('pending');
 });
