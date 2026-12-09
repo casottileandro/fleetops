@@ -108,19 +108,13 @@ test('fare proposal relationships use their matching UUIDs', function () {
         ->and($proposal->driver())->toBeInstanceOf(BelongsTo::class);
 });
 
-test('a passenger accepts a proposal once with an incremented version', function () {
+test('the generic decision service cannot accept without creating a priced order', function () {
     $connection = passengerFareControllerDatabase();
     passengerFareControllerInsert($connection, 'offer', 'company-1', 'customer-1');
 
-    $accepted = PassengerFareProposalDecisions::decide('offer', 'accepted', 'customer', 'customer-1', 'company-1');
-
-    expect($accepted->status)->toBe('accepted')
-        ->and($accepted->version)->toBe(2)
-        ->and($accepted->decided_at)->not->toBeNull()
-        ->and($connection->table('passenger_fare_proposals')->where('uuid', 'offer')->value('status'))->toBe('accepted');
-
     expect(fn () => PassengerFareProposalDecisions::decide('offer', 'accepted', 'customer', 'customer-1', 'company-1'))
         ->toThrow(DomainException::class);
+    expect($connection->table('passenger_fare_proposals')->where('uuid', 'offer')->value('status'))->toBe('pending');
 });
 
 test('only the intended passenger or driver can decide a pending proposal', function () {
