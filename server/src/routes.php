@@ -109,6 +109,7 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             $router->get('navigator/customers/search', 'NavigatorCustomerController@search');
             // A driver's new order (allowDriverCreateOrders): road distance, time and best order of its waypoints.
             $router->post('navigator/order-preview', 'DriverOrderController@preview');
+            $router->post('navigator/fare-proposals', 'DriverFareProposalController@create')->middleware('throttle:10,1');
 
             // drivers routes
             $router->group(['prefix' => 'drivers', 'middleware' => []], function () use ($router) {
