@@ -60,6 +60,8 @@ class NavigatorSettings
         // Whether a driver's new order may take cash on delivery, and up to how much per order (minor units of the organisation's currency; 0 = no limit).
         'driverCreateOrderAllowCod'        => true,
         'driverCreateOrderCodLimit'        => 50000,
+        // Maximum driver-proposed fare in BRL cents. Zero keeps passenger fare offers disabled.
+        'fareProposalMaxCents'           => 0,
         // Whether the customer of a driver's new order is texted the tracking link.
         'driverCreateOrderSendTrackingLink' => true,
         // Whether dispatch reviews a driver's new order before it is sent to the customer.
@@ -70,7 +72,7 @@ class NavigatorSettings
     public const LISTS = ['driverCreateOrderTypes'];
 
     /** Settings that are an amount of money in minor units, 0 or more. */
-    public const AMOUNTS = ['driverCreateOrderCodLimit'];
+    public const AMOUNTS = ['driverCreateOrderCodLimit', 'fareProposalMaxCents'];
 
     /** Settings that are one of a list, not a switch. */
     public const CHOICES = [
