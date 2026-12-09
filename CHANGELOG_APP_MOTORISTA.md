@@ -77,3 +77,9 @@
 
 - O motorista autenticado pode revogar sua própria proposta pendente em `POST /v1/navigator/fare-proposals/{id}/revoke`. O serviço existente bloqueia a linha, confere motorista e empresa, recusa propostas vencidas ou já decididas e registra a versão; a rota retorna apenas identificador, estado e versão, com limite de chamadas.
 - Testes cobrem identidade, isolamento por empresa e motorista, prazo e repetição. O PHP CI 48293168790 passou, incluindo lint, testes e cobertura; os checks isolado, Ember e contrato da API também passaram. O aceite segue fechado enquanto não houver criação transacional da corrida e preço final conferido para a forma de pagamento.
+
+## Configuração de corrida com tarifa proposta — 9 de dezembro de 2026
+
+- Identificado que o modelo padrão `passenger` recalcula o preço ao concluir e prevê somente dinheiro/cartão, o que entraria em conflito com uma tarifa acordada e Pix direto ao motorista.
+- Criado o modelo de ordem `driver_fare`, registrado no catálogo: preço fixo sem recálculo ao concluir, motorista já escolhido sem busca automática de ofertas, pagamento direto `cash` ou `pix_direct`, sem fatura automática no encerramento. A opção de cartão só será acrescentada quando o valor total e a integração de pagamento estiverem definidos e testados.
+- Testes do catálogo verificam as políticas de preço, pagamento e encerramento. O novo modelo ainda não é usado por nenhuma rota de aceite nem cria ordens; CI desta revisão pendente.
