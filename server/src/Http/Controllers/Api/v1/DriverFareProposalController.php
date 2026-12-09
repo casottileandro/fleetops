@@ -4,6 +4,8 @@ namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
 
 use DomainException;
 use Fleetbase\FleetOps\Models\Contact;
+use Fleetbase\FleetOps\Support\PassengerFareProposalDecisions;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Fleetbase\FleetOps\Support\DriverToken;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Fleetbase\FleetOps\Support\PassengerFareProposalOffers;
@@ -82,5 +84,23 @@ class DriverFareProposalController extends Controller
             'dropoff' => $proposal->dropoff,
             'expires_at' => $proposal->expires_at?->toISOString(),
         ]);
+    }
+    public function revoke(Request $request, string $id)
+    {
+        $driver = DriverToken::driver($request);
+        $company = session('company');
+        if (!$driver || !$company || $driver->company_uuid !== $company) {
+            return response()->apiError('Driver authentication required.', 401);
+        }
+
+        try {
+            $proposal = PassengerFareProposalDecisions::decide($id, 'revoked', 'driver', $driver->uuid, $company);
+        } catch (ModelNotFoundException $e) {
+            return response()->apiError('Proposal not found.', 404);
+        } catch (DomainException $e) {
+            return response()->apiError($e->getMessage(), 409);
+        }
+
+        return response()->json(['id' => $proposal->uuid, 'status' => $proposal->status, 'version' => $proposal->version]);
     }
 }
