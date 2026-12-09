@@ -89,3 +89,8 @@
 - Adicionado serviço interno que bloqueia a proposta do passageiro em transação, valida a identidade, prazo, origem e preço, e só marca aceita após receber uma ordem persistida com motorista, passageiro, empresa, tarifa comprada e orçamento exatamente correspondentes. Somente `cash` e `pix_direct` são admitidos nessa etapa; cartão é recusado enquanto a taxa não estiver calculada e apresentada.
 - Uma falha ao criar a ordem ou uma divergência de preço desfaz todas as alterações no banco e conserva a proposta pendente. Testes em SQLite cobrem sucesso, repetição, isolamento de empresa, pagamento inválido e rollback. O serviço genérico de decisões agora recusa `accepted` sem ordem, impedindo aceite solto.
 - Ainda falta implementar e testar em MySQL o construtor real de ordem/percurso/orçamento e conectá-lo à rota do passageiro. O novo serviço permanece interno; O PHP CI 48427884790 passou, incluindo lint, testes e cobertura; o contrato da API e o check isolado também passaram.
+
+## Construtor da corrida de tarifa fixa — 9 de dezembro de 2026
+
+- Adicionado construtor interno da corrida `driver_fare`: verifica a configuração sem recálculo, motorista e passageiro da empresa; cria locais de origem/destino, percurso, orçamento em BRL, ordem atribuída ao motorista e tarifa comprada vinculada ao orçamento. A aceitação transacional valida todos os vínculos e desfaz a criação inteira se qualquer etapa falhar.
+- Pagamento direto fica registrado no percurso como `pix_direct` ou `cash`, sem cobrar cartão e sem marcar o Pix como recebido. Teste de integração em SQLite foi adicionado para conferir vínculos, tarifa e rollback. CI e comportamento de dados espaciais em MySQL ainda em validação; rota pública continua fechada nesta revisão.
