@@ -35,10 +35,17 @@ function driverFareOrderDatabase(): SQLiteConnection
         $table->softDeletes();
         $table->timestamps();
     });
+    $schema->create('users', function ($table) {
+        $table->increments('id');
+        $table->string('uuid')->unique();
+        $table->string('company_uuid');
+        $table->softDeletes();
+    });
     $schema->create('drivers', function ($table) {
         $table->increments('id');
         $table->string('uuid')->unique();
         $table->string('company_uuid');
+        $table->string('user_uuid');
         $table->softDeletes();
     });
     $schema->create('contacts', function ($table) {
@@ -122,7 +129,8 @@ function driverFareOrderDatabase(): SQLiteConnection
         $table->timestamps();
     });
 
-    $db->table('drivers')->insert(['uuid' => 'driver-1', 'company_uuid' => 'company-1']);
+    $db->table('users')->insert(['uuid' => 'user-1', 'company_uuid' => 'company-1']);
+    $db->table('drivers')->insert(['uuid' => 'driver-1', 'company_uuid' => 'company-1', 'user_uuid' => 'user-1']);
     $db->table('contacts')->insert(['uuid' => 'customer-1', 'company_uuid' => 'company-1', 'type' => 'customer']);
     $db->table('order_configs')->insert([
         'uuid' => 'config-1',
@@ -184,7 +192,7 @@ test('bad fixed-fare policy, missing actor or route leaves the offer pending', f
     ])]);
     $db->table('drivers')->delete();
     expect($accept)->toThrow(DomainException::class);
-    $db->table('drivers')->insert(['uuid' => 'driver-1', 'company_uuid' => 'company-1']);
+    $db->table('drivers')->insert(['uuid' => 'driver-1', 'company_uuid' => 'company-1', 'user_uuid' => 'user-1']);
     $db->table('passenger_fare_proposals')->update(['dropoff' => json_encode(['latitude' => 999, 'longitude' => -42.8, 'label' => 'Bad'])]);
     expect($accept)->toThrow(DomainException::class);
     expect($db->table('orders')->count())->toBe(0)
