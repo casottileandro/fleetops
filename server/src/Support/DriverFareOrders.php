@@ -80,9 +80,7 @@ final class DriverFareOrders
             'status' => 'created',
         ]);
         static::saveWithId($rate);
-        if (!$order->attachPurchaseRate($rate)) {
-            throw new DomainException('Could not attach the accepted fare to the trip.');
-        }
+        $order->attachPurchaseRate($rate);
         $order->refresh();
 
         return [$order, $rate, $quote];
