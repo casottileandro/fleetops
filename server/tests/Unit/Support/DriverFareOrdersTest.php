@@ -159,7 +159,27 @@ function driverFareOrderDatabase(): SQLiteConnection
 
 test('a direct Pix acceptance builds the route and buys exactly the proposed fare', function () {
     $db = driverFareOrderDatabase();
-    $accepted = PassengerFareProposalAcceptance::accept('proposal-1', 'customer-1', 'company-1', 'pix_direct', DriverFareOrders::create(...));
+    $build = function ($proposal, $method) {
+        [$order, $rate, $quote] = DriverFareOrders::create($proposal, $method);
+        expect([
+            $order->exists, $rate->exists, $quote->exists,
+            $order->company_uuid, $order->customer_uuid, $order->driver_assigned_uuid, $order->type,
+            $order->payload_uuid, $order->order_config_uuid, $order->purchase_rate_uuid,
+            $rate->uuid, $rate->service_quote_uuid, $quote->uuid,
+            $rate->company_uuid, $rate->customer_uuid,
+            $quote->company_uuid, $quote->payload_uuid, (int) $quote->amount, $quote->currency,
+        ])->toBe([
+            true, true, true,
+            'company-1', 'customer-1', 'driver-1', 'driver_fare',
+            $order->payload_uuid, 'config-1', $rate->uuid,
+            $rate->uuid, $quote->uuid, $quote->uuid,
+            'company-1', 'customer-1',
+            'company-1', $order->payload_uuid, 2500, 'BRL',
+        ]);
+
+        return [$order, $rate, $quote];
+    };
+    $accepted = PassengerFareProposalAcceptance::accept('proposal-1', 'customer-1', 'company-1', 'pix_direct', $build);
     $order = $db->table('orders')->first();
     $rate = $db->table('purchase_rates')->first();
     $quote = $db->table('service_quotes')->first();
