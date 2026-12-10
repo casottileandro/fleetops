@@ -13,6 +13,8 @@ use Fleetbase\FleetOps\Models\Place;
 use Fleetbase\FleetOps\Models\PurchaseRate;
 use Fleetbase\FleetOps\Models\ServiceQuote;
 use Fleetbase\LaravelMysqlSpatial\Types\Point as SpatialPoint;
+use Fleetbase\Models\Model;
+use Illuminate\Support\Str;
 
 /** Persists a driver's fixed fare as an ordinary FleetOps order and purchased quote. */
 final class DriverFareOrders
@@ -37,14 +39,15 @@ final class DriverFareOrders
 
         $pickup = static::place($company, $proposal->pickup);
         $dropoff = static::place($company, $proposal->dropoff);
-        $payload = Payload::create([
+        $payload = new Payload([
             'company_uuid' => $company,
             'pickup_uuid' => $pickup->uuid,
             'dropoff_uuid' => $dropoff->uuid,
             'current_waypoint_uuid' => $pickup->uuid,
             'payment_method' => $paymentMethod,
         ]);
-        $quote = ServiceQuote::create([
+        static::saveWithId($payload);
+        $quote = new ServiceQuote([
             'request_id' => 'driver_fare_' . $proposal->uuid,
             'company_uuid' => $company,
             'payload_uuid' => $payload->uuid,
@@ -53,7 +56,8 @@ final class DriverFareOrders
             'expired_at' => $proposal->expires_at,
             'meta' => ['fare_proposal_uuid' => $proposal->uuid],
         ]);
-        $order = Order::create([
+        static::saveWithId($quote);
+        $order = new Order([
             'company_uuid' => $company,
             'customer_uuid' => $proposal->customer_uuid,
             'customer_type' => Contact::class,
@@ -66,10 +70,20 @@ final class DriverFareOrders
             'orchestrator_priority' => 50,
             'meta' => ['fare_proposal_uuid' => $proposal->uuid],
         ]);
-        $order->purchaseServiceQuote($quote);
-
+        static::saveWithId($order);
+        $rate = new PurchaseRate([
+            'customer_uuid' => $proposal->customer_uuid,
+            'customer_type' => Contact::class,
+            'company_uuid' => $company,
+            'service_quote_uuid' => $quote->uuid,
+            'payload_uuid' => $payload->uuid,
+            'status' => 'created',
+        ]);
+        static::saveWithId($rate);
+        if (!$order->attachPurchaseRate($rate)) {
+            throw new DomainException('Could not attach the accepted fare to the trip.');
+        }
         $order->refresh();
-        $rate = PurchaseRate::where('uuid', $order->purchase_rate_uuid)->firstOrFail();
 
         return [$order, $rate, $quote];
     }
@@ -89,8 +103,14 @@ final class DriverFareOrders
             'street1' => trim($point['label']),
             'location' => new SpatialPoint((float) $point['latitude'], (float) $point['longitude']),
         ]);
-        $place->save();
+        static::saveWithId($place);
 
         return $place;
+    }
+    private static function saveWithId(Model $model): void
+    {
+        $model->uuid = (string) Str::uuid();
+        $model->public_id = $model::generatePublicId();
+        $model->save();
     }
 }
