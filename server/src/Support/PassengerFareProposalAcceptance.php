@@ -46,7 +46,7 @@ final class PassengerFareProposalAcceptance
                 || !$order->exists || !$rate->exists || !$quote->exists
                 || !$order->uuid || !$rate->uuid || !$quote->uuid
                 || $order->company_uuid !== $companyUuid || $order->customer_uuid !== $customerUuid
-                || $order->driver_assigned_uuid !== $proposal->driver_uuid || $order->type !== 'driver_fare'
+                || $order->driver_assigned_uuid !== $proposal->driver_uuid || $order->type !== 'driver-fare'
                 || !$order->payload_uuid || !$order->order_config_uuid
                 || $order->purchase_rate_uuid !== $rate->uuid || $rate->service_quote_uuid !== $quote->uuid
                 || $rate->company_uuid !== $companyUuid || $rate->customer_uuid !== $customerUuid
