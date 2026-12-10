@@ -1,6 +1,10 @@
 <?php
 
 use Fleetbase\FleetOps\Support\DriverFareOrders;
+use Fleetbase\FleetOps\Http\Controllers\Api\v1\CustomerFareProposalController;
+use Fleetbase\FleetOps\Models\Contact;
+use Fleetbase\FleetOps\Support\CustomerAuth;
+use Illuminate\Http\Request;
 use Fleetbase\FleetOps\Support\PassengerFareProposalAcceptance;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
@@ -218,4 +222,38 @@ test('bad fixed-fare policy, missing actor or route leaves the offer pending', f
     expect($db->table('orders')->count())->toBe(0)
         ->and($db->table('places')->count())->toBe(0)
         ->and($db->table('passenger_fare_proposals')->value('status'))->toBe('pending');
+});
+
+test('the signed-in passenger accepts only their own fare once and receives the order id', function () {
+    $controller = new CustomerFareProposalController();
+    $request = Request::create('/v1/customers/fare-proposals/proposal-1/accept', 'POST', ['payment_method' => 'pix_direct']);
+    app()->forgetInstance(CustomerAuth::APP_BINDING);
+    expect($controller->accept($request, 'proposal-1')->getStatusCode())->toBe(401);
+
+    $db = driverFareOrderDatabase();
+    session(['company' => 'company-1']);
+    $customer = new Contact();
+    $customer->forceFill(['uuid' => 'customer-1', 'company_uuid' => 'company-1']);
+    CustomerAuth::setCurrent($customer);
+    $wrongPayment = Request::create('/v1/customers/fare-proposals/proposal-1/accept', 'POST', ['payment_method' => 'card']);
+    expect($controller->accept($wrongPayment, 'proposal-1')->getStatusCode())->toBe(422)
+        ->and($controller->accept($request, 'missing')->getStatusCode())->toBe(404);
+
+    $other = new Contact();
+    $other->forceFill(['uuid' => 'customer-2', 'company_uuid' => 'company-1']);
+    CustomerAuth::setCurrent($other);
+    expect($controller->accept($request, 'proposal-1')->getStatusCode())->toBe(404);
+    CustomerAuth::setCurrent($customer);
+
+    $accepted = $controller->accept($request, 'proposal-1');
+    expect($accepted->getStatusCode())->toBe(200)
+        ->and($accepted->getData(true)['status'])->toBe('accepted')
+        ->and($accepted->getData(true)['order_id'])->toBe($db->table('orders')->value('public_id'))
+        ->and($accepted->getData(true)['fare_amount'])->toBe(2500)
+        ->and($accepted->getData(true)['total'])->toBe(2500)
+        ->and($controller->accept($request, 'proposal-1')->getStatusCode())->toBe(409)
+        ->and($db->table('orders')->count())->toBe(1);
+
+    app()->forgetInstance(CustomerAuth::APP_BINDING);
+    session(['company' => null]);
 });
