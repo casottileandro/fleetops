@@ -94,3 +94,5 @@
 
 - Adicionado construtor interno da corrida `driver_fare`: verifica a configuração sem recálculo, motorista e passageiro da empresa; cria locais de origem/destino, percurso, orçamento em BRL, ordem atribuída ao motorista e tarifa comprada vinculada ao orçamento. A aceitação transacional valida todos os vínculos e desfaz a criação inteira se qualquer etapa falhar.
 - Pagamento direto fica registrado no percurso como `pix_direct` ou `cash`, sem cobrar cartão e sem marcar o Pix como recebido. Teste de integração em SQLite foi adicionado para conferir vínculos, tarifa e rollback. CI e comportamento de dados espaciais em MySQL ainda em validação; rota pública continua fechada nesta revisão.
+
+- A primeira execução do construtor (PHP CI 48435369502) encontrou no teste uma fixture incompleta: o motorista depende do usuário vinculado. A fixture foi corrigida. A execução seguinte 48436292175 parou antes dos testes porque o runner `ubuntu-latest` passou a usar uma imagem sem os pacotes apt esperados; o PHP CI foi fixado em Ubuntu 24.04. Nova validação pendente.
