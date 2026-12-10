@@ -161,6 +161,7 @@ test('a direct Pix acceptance builds the route and buys exactly the proposed far
     $db = driverFareOrderDatabase();
     $build = function ($proposal, $method) {
         [$order, $rate, $quote] = DriverFareOrders::create($proposal, $method);
+        fwrite(STDERR, 'fare-links=' . json_encode(['order' => $order->getAttributes(), 'rate' => $rate->getAttributes(), 'quote' => $quote->getAttributes()]) . PHP_EOL);
         expect([
             $order->exists, $rate->exists, $quote->exists,
             $order->company_uuid, $order->customer_uuid, $order->driver_assigned_uuid, $order->type,
