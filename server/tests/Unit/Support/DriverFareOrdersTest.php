@@ -161,7 +161,6 @@ test('a direct Pix acceptance builds the route and buys exactly the proposed far
     $db = driverFareOrderDatabase();
     $build = function ($proposal, $method) {
         [$order, $rate, $quote] = DriverFareOrders::create($proposal, $method);
-        fwrite(STDERR, 'fare-links=' . json_encode(['order' => $order->getAttributes(), 'rate' => $rate->getAttributes(), 'quote' => $quote->getAttributes()]) . PHP_EOL);
         expect([
             $order->exists, $rate->exists, $quote->exists,
             $order->company_uuid, $order->customer_uuid, $order->driver_assigned_uuid, $order->type,
@@ -171,7 +170,7 @@ test('a direct Pix acceptance builds the route and buys exactly the proposed far
             $quote->company_uuid, $quote->payload_uuid, (int) $quote->amount, $quote->currency,
         ])->toBe([
             true, true, true,
-            'company-1', 'customer-1', 'driver-1', 'driver_fare',
+            'company-1', 'customer-1', 'driver-1', 'driver-fare',
             $order->payload_uuid, 'config-1', $rate->uuid,
             $rate->uuid, $quote->uuid, $quote->uuid,
             'company-1', 'customer-1',
@@ -189,7 +188,7 @@ test('a direct Pix acceptance builds the route and buys exactly the proposed far
     expect($accepted->order_uuid)->toBe($order->uuid)
         ->and($accepted->status)->toBe('accepted')
         ->and($order->driver_assigned_uuid)->toBe('driver-1')
-        ->and($order->type)->toBe('driver_fare')
+        ->and($order->type)->toBe('driver-fare')
         ->and($order->adhoc)->toBe(0)
         ->and($payload->payment_method)->toBe('pix_direct')
         ->and($db->table('places')->count())->toBe(2)
