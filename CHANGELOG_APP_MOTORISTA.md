@@ -96,3 +96,8 @@
 - Pagamento direto fica registrado no percurso como `pix_direct` ou `cash`, sem cobrar cartão e sem marcar o Pix como recebido. Teste de integração em SQLite foi adicionado para conferir vínculos, tarifa e rollback. CI e comportamento de dados espaciais em MySQL ainda em validação; rota pública continua fechada nesta revisão.
 
 - A primeira execução do construtor (PHP CI 48435369502) encontrou no teste uma fixture incompleta: o motorista depende do usuário vinculado. A fixture foi corrigida. A execução seguinte 48436292175 parou antes dos testes porque o runner `ubuntu-latest` passou a usar uma imagem sem os pacotes apt esperados; o PHP CI foi fixado em Ubuntu 24.04. Nova validação pendente.
+
+## Aceite do passageiro — 9 de dezembro de 2026
+
+- Adicionada rota autenticada `POST /v1/customers/fare-proposals/{id}/accept` com limite de chamadas. O passageiro seleciona `pix_direct` ou `cash`; a empresa e a identidade vêm do token, nunca do corpo. A transação cria o percurso e a ordem atribuída ao motorista, compra o orçamento de exatamente o valor ofertado e só então marca aceita. Outra conta recebe 404; uma proposta já decidida ou vencida recebe conflito; cartão é recusado nesta etapa.
+- O modelo `Order` transforma o tipo `driver_fare` em `driver-fare` ao persistir; a validação foi alinhada ao valor canônico. O teste cobre o valor comprado, vínculo da ordem, autenticação, repetição e isolamento. Falta validar a execução final do CI e realizar teste de integração MySQL com dados espaciais antes de publicar. Não há cobrança automática nem confirmação de Pix.
