@@ -5,6 +5,9 @@ namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
 use Fleetbase\FleetOps\Models\PassengerFareProposal;
 use Fleetbase\FleetOps\Support\CustomerAuth;
 use Fleetbase\FleetOps\Support\PassengerFareProposalDecisions;
+use Fleetbase\FleetOps\Support\PassengerFareProposalAcceptance;
+use Fleetbase\FleetOps\Support\DriverFareOrders;
+use Illuminate\Http\Request;
 use DomainException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Fleetbase\Http\Controllers\Controller;
@@ -47,6 +50,33 @@ class CustomerFareProposalController extends Controller
             ->first();
 
         return $row ? response()->json(static::publicRow($row)) : response()->apiError('Proposal not found.', 404);
+    }
+
+
+    public function accept(Request $request, string $id)
+    {
+        $customer = CustomerAuth::current();
+        $company = session('company');
+        if (!$customer || !$company || $customer->company_uuid !== $company) {
+            return response()->apiError('Not authenticated.', 401);
+        }
+
+        $paymentMethod = $request->input('payment_method');
+        if (!in_array($paymentMethod, ['cash', 'pix_direct'], true)) {
+            return response()->apiError('Choose cash or direct Pix for this fare.', 422);
+        }
+
+        try {
+            $proposal = PassengerFareProposalAcceptance::accept(
+                $id, $customer->uuid, $company, $paymentMethod, DriverFareOrders::create(...)
+            );
+        } catch (ModelNotFoundException $e) {
+            return response()->apiError('Proposal not found.', 404);
+        } catch (DomainException $e) {
+            return response()->apiError($e->getMessage(), 409);
+        }
+
+        return response()->json(static::publicRow($proposal->load('order')));
     }
 
     public function decline(string $id)
