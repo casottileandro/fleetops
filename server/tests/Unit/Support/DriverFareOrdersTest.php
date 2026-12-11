@@ -8,16 +8,29 @@ use Illuminate\Http\Request;
 use Fleetbase\FleetOps\Support\PassengerFareProposalAcceptance;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
+use Illuminate\Database\Connection;
+use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\Schema;
 
-function driverFareOrderDatabase(): SQLiteConnection
+function driverFareOrderDatabase(bool $mysql = false): Connection
 {
-    $pdo = new PDO('sqlite::memory:');
-    foreach (['ST_GeomFromText', 'ST_PointFromText'] as $function) {
-        $pdo->sqliteCreateFunction($function, fn ($wkt, $srid = 0, $axisOrder = null) => $wkt);
+    if ($mysql) {
+        $database = getenv('FARE_MYSQL_DATABASE') ?: 'fleetops_fare_test';
+        $pdo = new PDO(
+            'mysql:host=' . (getenv('FARE_MYSQL_HOST') ?: '127.0.0.1') . ';port=' . (getenv('FARE_MYSQL_PORT') ?: '3306') . ';dbname=' . $database,
+            getenv('FARE_MYSQL_USER') ?: 'root',
+            getenv('FARE_MYSQL_PASSWORD') ?: '',
+            [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]
+        );
+        $db = new MySqlConnection($pdo, $database, '', ['driver' => 'mysql', 'database' => $database]);
+    } else {
+        $pdo = new PDO('sqlite::memory:');
+        foreach (['ST_GeomFromText', 'ST_PointFromText'] as $function) {
+            $pdo->sqliteCreateFunction($function, fn ($wkt, $srid = 0, $axisOrder = null) => $wkt);
+        }
+        $db = new SQLiteConnection($pdo, ':memory:', '', ['driver' => 'sqlite']);
     }
-    $db = new SQLiteConnection($pdo, ':memory:', '', ['driver' => 'sqlite']);
     $resolver = new ConnectionResolver(['mysql' => $db, 'default' => $db]);
     $resolver->setDefaultConnection('mysql');
     EloquentModel::setConnectionResolver($resolver);
@@ -59,14 +72,18 @@ function driverFareOrderDatabase(): SQLiteConnection
         $table->string('type');
         $table->softDeletes();
     });
-    $schema->create('places', function ($table) {
+    $schema->create('places', function ($table) use ($mysql) {
         $table->increments('id');
         $table->string('uuid')->unique();
         $table->string('public_id')->nullable()->unique();
         $table->string('company_uuid');
         $table->string('name')->nullable();
         $table->string('street1')->nullable();
-        $table->text('location')->nullable();
+        if ($mysql) {
+            $table->point('location')->nullable();
+        } else {
+            $table->text('location')->nullable();
+        }
         $table->softDeletes();
         $table->timestamps();
     });
@@ -256,4 +273,33 @@ test('the signed-in passenger accepts only their own fare once and receives the 
 
     app()->forgetInstance(CustomerAuth::APP_BINDING);
     session(['company' => null]);
+});
+
+test('real MySQL persists both route points and the purchased fixed fare', function () {
+    if (getenv('FARE_MYSQL_SPATIAL_TEST') !== '1') {
+        test()->markTestSkipped('This test runs against the disposable MySQL CI service.');
+    }
+
+    $db = driverFareOrderDatabase(true);
+    $accepted = PassengerFareProposalAcceptance::accept(
+        'proposal-1', 'customer-1', 'company-1', 'pix_direct', DriverFareOrders::create(...)
+    );
+    $order = $db->table('orders')->where('uuid', $accepted->order_uuid)->first();
+    $payload = $db->table('payloads')->where('uuid', $order->payload_uuid)->first();
+    $pickup = $db->table('places')->where('uuid', $payload->pickup_uuid)
+        ->selectRaw('name, ST_AsText(location) as point, ST_IsValid(location) as valid')->first();
+    $dropoff = $db->table('places')->where('uuid', $payload->dropoff_uuid)
+        ->selectRaw('name, ST_AsText(location) as point, ST_IsValid(location) as valid')->first();
+
+    expect($accepted->status)->toBe('accepted')
+        ->and($order->type)->toBe('driver-fare')
+        ->and($order->driver_assigned_uuid)->toBe('driver-1')
+        ->and($order->purchase_rate_uuid)->toBe($db->table('purchase_rates')->value('uuid'))
+        ->and($db->table('service_quotes')->value('amount'))->toBe(2500)
+        ->and($payload->payment_method)->toBe('pix_direct')
+        ->and($pickup->name)->toBe('Oratórios')
+        ->and($dropoff->name)->toBe('Ponte Nova')
+        ->and((int) $pickup->valid)->toBe(1)
+        ->and((int) $dropoff->valid)->toBe(1)
+        ->and($pickup->point)->not->toBe($dropoff->point);
 });
