@@ -107,3 +107,9 @@
 - Alinhada a fixture do teste transacional ao tipo persistido pela ordem (`driver-fare`). A execução PHP CI 48712446177 passou integralmente, incluindo lint, testes e a meta de cobertura. O contrato Postman, os checks isolados das propostas e o Ember CI também passaram nessa revisão.
 - Para habilitar o aceite em uma empresa, criar uma vez a configuração de tarifa fixa no servidor: `php artisan fleetops:create-order-config driver_fare --company=<UUID-ou-ID-publico-da-empresa>`. O comando reutiliza a configuração existente em execuções posteriores. Se a configuração não existir ou não preservar preço fixo, o aceite retorna conflito e a proposta permanece pendente.
 - O teste da criação da ordem foi executado em SQLite com funções espaciais simuladas. Antes de publicar, validar inserção e leitura dos locais em MySQL real, fluxo de ponta a ponta entre os aplicativos, notificações e política de pagamento. O cartão e o cálculo automático da corrida ainda não integram esta rota.
+
+## Teste espacial em MySQL — 11 de dezembro de 2026
+
+- Adicionado ao PHP CI um serviço MySQL 8 e um teste de aceitação que cria a proposta, persiste origem e destino em colunas `POINT`, lê os dois pontos com funções espaciais nativas e confere motorista, passageiro, valor do orçamento e vínculo da tarifa comprada. O teste falhou inicialmente porque a fixture usava um método inexistente do Blueprint; a coluna passou a ser criada com SQL nativo.
+- O PHP CI 48723458695 passou o teste MySQL, lint, suíte PHP e cobertura exigida. O teste usa tabelas mínimas descartáveis para esse fluxo; ainda não representa migração completa do Fleetbase nem o comportamento dos aplicativos e notificações.
+- Permanecem pendentes as interfaces Passenger/Navigator, teste de ponta a ponta com os dois aplicativos, cálculo automático, pagamento por cartão e política de taxa. Nenhuma dessas etapas está publicada.
