@@ -57,9 +57,6 @@ jobs:
     - name: Run Lint
       run: composer lint
 
-    - name: Run Tests
-      run: composer test:unit
-
     - name: Test fixed fare with MySQL spatial data
       env:
         FARE_MYSQL_SPATIAL_TEST: '1'
@@ -67,6 +64,9 @@ jobs:
         FARE_MYSQL_USER: root
         FARE_MYSQL_PASSWORD: test
       run: php scripts/pest-runner.php --debug --display-errors --filter='real MySQL persists both route points' server/tests/Unit/Support/DriverFareOrdersTest.php
+
+    - name: Run Tests
+      run: composer test:unit
 
     - name: Generate Coverage Baseline
       run: XDEBUG_MODE=coverage composer coverage:baseline
