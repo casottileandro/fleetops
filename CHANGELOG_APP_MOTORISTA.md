@@ -113,3 +113,9 @@
 - Adicionado ao PHP CI um serviço MySQL 8 e um teste de aceitação que cria a proposta, persiste origem e destino em colunas `POINT`, lê os dois pontos com funções espaciais nativas e confere motorista, passageiro, valor do orçamento e vínculo da tarifa comprada. O teste falhou inicialmente porque a fixture usava um método inexistente do Blueprint; a coluna passou a ser criada com SQL nativo.
 - O PHP CI 48723458695 passou o teste MySQL, lint, suíte PHP e cobertura exigida. O teste usa tabelas mínimas descartáveis para esse fluxo; ainda não representa migração completa do Fleetbase nem o comportamento dos aplicativos e notificações.
 - Permanecem pendentes as interfaces Passenger/Navigator, teste de ponta a ponta com os dois aplicativos, cálculo automático, pagamento por cartão e política de taxa. Nenhuma dessas etapas está publicada.
+
+## Despacho após o aceite — 11 de dezembro de 2026
+
+- A criação transacional da corrida agora chama o despacho do FleetOps para o motorista que fez a oferta e persiste `dispatched`, `dispatched_at` e o status `dispatched`. O evento `OrderDispatched` é agendado após o commit; o listener existente trata a notificação ao motorista. Uma falha de persistência antes do commit desfaz a ordem e conserva a proposta pendente.
+- Testes SQLite e MySQL conferem a ordem despachada e a tarifa comprada. O PHP CI 48836649068 passou instalação, lint, teste espacial MySQL, suíte PHP e cobertura; checks Ember, contrato Postman e proposta também passaram na revisão do código. O runner precisou ignorar uma fonte opcional Microsoft que respondia 403 durante `apt-get update`.
+- A fixture isolada não envia notificações nem valida a entrega do push a um dispositivo. Antes de publicar, testar o evento após o commit, a caixa de corridas do Navigator e a abertura do acompanhamento no Passenger em uma instalação completa.
