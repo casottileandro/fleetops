@@ -12,6 +12,20 @@ jobs:
   build:
     runs-on: ubuntu-24.04
 
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: fleetops_fare_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -ptest"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
     steps:
     - name: Checkout code
       uses: actions/checkout@v4
@@ -45,6 +59,14 @@ jobs:
 
     - name: Run Tests
       run: composer test:unit
+
+    - name: Test fixed fare with MySQL spatial data
+      env:
+        FARE_MYSQL_SPATIAL_TEST: '1'
+        FARE_MYSQL_DATABASE: fleetops_fare_test
+        FARE_MYSQL_USER: root
+        FARE_MYSQL_PASSWORD: test
+      run: php scripts/pest-runner.php --filter='real MySQL persists both route points' server/tests/Unit/Support/DriverFareOrdersTest.php
 
     - name: Generate Coverage Baseline
       run: XDEBUG_MODE=coverage composer coverage:baseline
