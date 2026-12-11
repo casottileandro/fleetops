@@ -81,7 +81,11 @@ final class DriverFareOrders
         ]);
         static::saveWithId($rate);
         $order->attachPurchaseRate($rate);
-        $order->dispatchWithActivity();
+        $order->dispatch();
+        // The driver is already selected. Keep the order in the dispatched stage so the
+        // Navigator inbox can load it without running a second driver search.
+        $order->status = 'dispatched';
+        $order->saveQuietly();
         $order->refresh();
 
         return [$order, $rate, $quote];
