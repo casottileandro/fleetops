@@ -119,3 +119,7 @@
 - A criação transacional da corrida agora chama o despacho do FleetOps para o motorista que fez a oferta e persiste `dispatched`, `dispatched_at` e o status `dispatched`. O evento `OrderDispatched` é agendado após o commit; o listener existente trata a notificação ao motorista. Uma falha de persistência antes do commit desfaz a ordem e conserva a proposta pendente.
 - Testes SQLite e MySQL conferem a ordem despachada e a tarifa comprada. O PHP CI 48836649068 passou instalação, lint, teste espacial MySQL, suíte PHP e cobertura; checks Ember, contrato Postman e proposta também passaram na revisão do código. O runner precisou ignorar uma fonte opcional Microsoft que respondia 403 durante `apt-get update`.
 - A fixture isolada não envia notificações nem valida a entrega do push a um dispositivo. Antes de publicar, testar o evento após o commit, a caixa de corridas do Navigator e a abertura do acompanhamento no Passenger em uma instalação completa.
+
+## Correção do tipo da corrida — 11 de dezembro de 2026
+
+- Alinhado o tipo persistido da corrida aceita para `driver-fare`, conforme a verificação transacional do aceite. A divergência com `driver_fare` fazia a transação rejeitar a corrida criada e reverter o aceite. O teste de integração existente usa o criador real e exige o mesmo tipo em SQLite e MySQL.
