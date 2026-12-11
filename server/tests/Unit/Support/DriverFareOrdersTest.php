@@ -142,6 +142,8 @@ function driverFareOrderDatabase(bool $mysql = false): Connection
         $table->string('transaction_uuid')->nullable();
         $table->string('type');
         $table->string('status');
+        $table->boolean('dispatched')->default(false);
+        $table->timestamp('dispatched_at')->nullable();
         $table->boolean('adhoc')->default(false);
         $table->integer('orchestrator_priority')->default(50);
         $table->text('meta')->nullable();
@@ -209,6 +211,8 @@ test('a direct Pix acceptance builds the route and buys exactly the proposed far
         ->and($accepted->status)->toBe('accepted')
         ->and($order->driver_assigned_uuid)->toBe('driver-1')
         ->and($order->type)->toBe('driver-fare')
+        ->and($order->dispatched)->toBe(1)
+        ->and($order->status)->toBe('dispatched')
         ->and($order->adhoc)->toBe(0)
         ->and($payload->payment_method)->toBe('pix_direct')
         ->and($db->table('places')->count())->toBe(2)
@@ -293,6 +297,8 @@ test('real MySQL persists both route points and the purchased fixed fare', funct
     expect($accepted->status)->toBe('accepted')
         ->and($order->type)->toBe('driver-fare')
         ->and($order->driver_assigned_uuid)->toBe('driver-1')
+        ->and($order->dispatched)->toBe(1)
+        ->and($order->status)->toBe('dispatched')
         ->and($order->purchase_rate_uuid)->toBe($db->table('purchase_rates')->value('uuid'))
         ->and($db->table('service_quotes')->value('amount'))->toBe(2500)
         ->and($payload->payment_method)->toBe('pix_direct')
