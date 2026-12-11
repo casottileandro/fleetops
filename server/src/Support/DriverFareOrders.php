@@ -81,6 +81,7 @@ final class DriverFareOrders
         ]);
         static::saveWithId($rate);
         $order->attachPurchaseRate($rate);
+        $order->dispatchWithActivity();
         $order->refresh();
 
         return [$order, $rate, $quote];
