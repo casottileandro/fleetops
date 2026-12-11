@@ -66,7 +66,7 @@ jobs:
         FARE_MYSQL_DATABASE: fleetops_fare_test
         FARE_MYSQL_USER: root
         FARE_MYSQL_PASSWORD: test
-      run: php scripts/pest-runner.php --filter='real MySQL persists both route points' server/tests/Unit/Support/DriverFareOrdersTest.php
+      run: php scripts/pest-runner.php --debug --display-errors --filter='real MySQL persists both route points' server/tests/Unit/Support/DriverFareOrdersTest.php
 
     - name: Generate Coverage Baseline
       run: XDEBUG_MODE=coverage composer coverage:baseline
