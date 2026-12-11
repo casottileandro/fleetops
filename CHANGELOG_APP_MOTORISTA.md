@@ -101,3 +101,9 @@
 
 - Adicionada rota autenticada `POST /v1/customers/fare-proposals/{id}/accept` com limite de chamadas. O passageiro seleciona `pix_direct` ou `cash`; a empresa e a identidade vêm do token, nunca do corpo. A transação cria o percurso e a ordem atribuída ao motorista, compra o orçamento de exatamente o valor ofertado e só então marca aceita. Outra conta recebe 404; uma proposta já decidida ou vencida recebe conflito; cartão é recusado nesta etapa.
 - O modelo `Order` transforma o tipo `driver_fare` em `driver-fare` ao persistir; a validação foi alinhada ao valor canônico. O teste cobre o valor comprado, vínculo da ordem, autenticação, repetição e isolamento. Falta validar a execução final do CI e realizar teste de integração MySQL com dados espaciais antes de publicar. Não há cobrança automática nem confirmação de Pix.
+
+## Validação do aceite — 11 de dezembro de 2026
+
+- Alinhada a fixture do teste transacional ao tipo persistido pela ordem (`driver-fare`). A execução PHP CI 48712446177 passou integralmente, incluindo lint, testes e a meta de cobertura. O contrato Postman, os checks isolados das propostas e o Ember CI também passaram nessa revisão.
+- Para habilitar o aceite em uma empresa, criar uma vez a configuração de tarifa fixa no servidor: `php artisan fleetops:create-order-config driver_fare --company=<UUID-ou-ID-publico-da-empresa>`. O comando reutiliza a configuração existente em execuções posteriores. Se a configuração não existir ou não preservar preço fixo, o aceite retorna conflito e a proposta permanece pendente.
+- O teste da criação da ordem foi executado em SQLite com funções espaciais simuladas. Antes de publicar, validar inserção e leitura dos locais em MySQL real, fluxo de ponta a ponta entre os aplicativos, notificações e política de pagamento. O cartão e o cálculo automático da corrida ainda não integram esta rota.
