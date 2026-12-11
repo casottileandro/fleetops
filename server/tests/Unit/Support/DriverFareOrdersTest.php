@@ -72,21 +72,20 @@ function driverFareOrderDatabase(bool $mysql = false): Connection
         $table->string('type');
         $table->softDeletes();
     });
-    $schema->create('places', function ($table) use ($mysql) {
+    $schema->create('places', function ($table) {
         $table->increments('id');
         $table->string('uuid')->unique();
         $table->string('public_id')->nullable()->unique();
         $table->string('company_uuid');
         $table->string('name')->nullable();
         $table->string('street1')->nullable();
-        if ($mysql) {
-            $table->point('location')->nullable();
-        } else {
-            $table->text('location')->nullable();
-        }
+        $table->text('location')->nullable();
         $table->softDeletes();
         $table->timestamps();
     });
+    if ($mysql) {
+        $db->statement('ALTER TABLE places MODIFY location POINT NULL');
+    }
     $schema->create('payloads', function ($table) {
         $table->increments('id');
         $table->string('uuid')->unique();
