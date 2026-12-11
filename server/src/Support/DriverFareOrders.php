@@ -64,7 +64,7 @@ final class DriverFareOrders
             'driver_assigned_uuid' => $proposal->driver_uuid,
             'payload_uuid' => $payload->uuid,
             'order_config_uuid' => $config->uuid,
-            'type' => 'driver_fare',
+            'type' => 'driver-fare',
             'status' => $config->getInitialStatusCode(),
             'adhoc' => false,
             'orchestrator_priority' => 50,
