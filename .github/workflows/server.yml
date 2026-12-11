@@ -39,6 +39,9 @@ jobs:
 
     - name: Update and Install additional packages
       run: |
+        # The hosted runner includes an optional Microsoft apt source. Its intermittent
+        # 403 must not block installation of Ubuntu packages used by this PHP job.
+        sudo grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d/ | xargs -r sudo rm -f
         sudo apt-get update
         sudo apt-get install -y libzip-dev libgd-dev libfreetype6-dev libjpeg-dev libpng-dev imagemagick libmagickwand-dev libmemcached-dev libgeos-dev libgmp-dev default-mysql-client libicu-dev
       
