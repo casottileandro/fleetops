@@ -13,6 +13,19 @@ use Illuminate\Database\MySqlConnection;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Support\Facades\Schema;
 
+// The isolated Pest bootstrap has no Laravel Bus helper. Production dispatches the
+// OrderDispatched event after commit; this fixture checks the persisted state only.
+if (!function_exists('dispatch')) {
+    function dispatch($job)
+    {
+        return new class {
+            public function afterCommit(): void
+            {
+            }
+        };
+    }
+}
+
 function driverFareOrderDatabase(bool $mysql = false): Connection
 {
     if ($mysql) {
