@@ -89,7 +89,7 @@ function fareAcceptanceBuilder(SQLiteConnection $db, int $amount = 2500): Closur
         $db->table('orders')->insert([
             'uuid' => 'order-1', 'company_uuid' => 'company-1',
             'customer_uuid' => 'customer-1', 'driver_assigned_uuid' => 'driver-1',
-            'type' => 'driver_fare', 'payload_uuid' => 'payload-1',
+            'type' => 'driver-fare', 'payload_uuid' => 'payload-1',
             'order_config_uuid' => 'config-1', 'purchase_rate_uuid' => 'rate-1',
         ]);
 
