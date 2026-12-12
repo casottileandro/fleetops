@@ -174,6 +174,8 @@ class NavigatorSettings
             'driver_order_waypoints_need_approval'  => $settings['driverOrderWaypointsNeedApproval'],
             // Whether the app offers creating a new order (+ on Jobs, Home, Route's add menu), and how.
             'allow_driver_create_orders'            => $settings['allowDriverCreateOrders'],
+            // Shown only to signed-in drivers. Zero means proposals remain unavailable.
+            'fare_proposal_max_cents'              => $settings['allowDriverCreateOrders'] ? $settings['fareProposalMaxCents'] : 0,
             'driver_create_orders'                  => static::driverCreateOrdersFor($companyUuid, $settings),
         ];
     }
