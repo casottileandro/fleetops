@@ -109,6 +109,8 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
             $router->get('navigator/customers/search', 'NavigatorCustomerController@search');
             // A driver's new order (allowDriverCreateOrders): road distance, time and best order of its waypoints.
             $router->post('navigator/order-preview', 'DriverOrderController@preview');
+            $router->post('navigator/fare-proposals', 'DriverFareProposalController@create')->middleware('throttle:10,1');
+            $router->post('navigator/fare-proposals/{id}/revoke', 'DriverFareProposalController@revoke')->middleware('throttle:10,1');
 
             // drivers routes
             $router->group(['prefix' => 'drivers', 'middleware' => []], function () use ($router) {
@@ -208,6 +210,10 @@ Route::prefix(config('fleetops.api.routing.prefix'))->namespace('Fleetbase\Fleet
                     $router->put('places/{id}', 'CustomerController@updatePlace');
                     $router->delete('places/{id}', 'CustomerController@deletePlace');
                     $router->get('orders', 'CustomerController@orders');
+                    $router->get('fare-proposals', 'CustomerFareProposalController@query');
+                    $router->get('fare-proposals/{id}', 'CustomerFareProposalController@find');
+                    $router->post('fare-proposals/{id}/decline', 'CustomerFareProposalController@decline')->middleware('throttle:10,1');
+                    $router->post('fare-proposals/{id}/accept', 'CustomerFareProposalController@accept')->middleware('throttle:10,1');
                     $router->post('orders', 'CustomerController@createOrder');
                     $router->get('orders/{id}', 'CustomerController@findOrder');
                     $router->post('orders/{id}/dispatch', 'CustomerController@dispatchOrder');

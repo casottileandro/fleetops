@@ -95,7 +95,7 @@ foreach ($targets as $target) {
         );
 
         foreach ($iterator as $fileInfo) {
-            if ($fileInfo->isFile() && $fileInfo->getExtension() === 'php') {
+            if ($fileInfo->isFile() && $fileInfo->getExtension() === 'php' && $fileInfo->getFilename() !== 'fare-proposal-bootstrap.php') {
                 $files[] = $fileInfo->getPathname();
             }
         }

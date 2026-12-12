@@ -21,11 +21,11 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "barryvdh/laravel-dompdf": "^3.1",
         "brick/geo": "0.7.2",
         "cknow/laravel-money": "^8.0",
-        "fleetbase/core-api": "^2.0.6 || dev-release/v2.0.6",
+        "fleetbase/core-api": "dev-fix/secure-apn-dependencies as 2.0.6",
         "geocoder-php/google-maps-places-provider": "^1.4",
         "giggsey/libphonenumber-for-php": "^8.13",
         "league/geotools": "^1.1.0",
@@ -57,6 +57,12 @@
             "Fleetbase\\Tests\\": "server/tests/"
         }
     },
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/casottileandro/core-api"
+        }
+    ],
     "minimum-stability": "dev",
     "prefer-stable": true,
     "extra": {
