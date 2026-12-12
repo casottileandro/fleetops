@@ -123,3 +123,7 @@
 ## Correção do tipo da corrida — 11 de dezembro de 2026
 
 - Alinhado o tipo persistido da corrida aceita para `driver-fare`, conforme a verificação transacional do aceite. A divergência com `driver_fare` fazia a transação rejeitar a corrida criada e reverter o aceite. O teste de integração existente usa o criador real e exige o mesmo tipo em SQLite e MySQL.
+
+## Configuração pública da proposta — 12 de dezembro de 2026
+
+- O endpoint autenticado de configurações do Navigator passou a informar `fare_proposal_max_cents` somente quando a criação pelo motorista está habilitada; zero oculta o envio da oferta. O servidor mantém sua validação independente do valor enviado pelo aplicativo.
