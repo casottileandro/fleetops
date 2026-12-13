@@ -138,3 +138,7 @@
 
 - Após remover o teto, as verificações isoladas da proposta, contrato Postman e Ember passaram. O PHP CI completo parou antes dos testes: a cadeia `core-api` → `fleetbase/countries 0.9.0` exige `colinodell/json5 ^1|^2`, e essas versões passaram a ser bloqueadas pelo aviso `PKSA-s9y9-sdrj-61sj` publicado em 12/12. A versão corrigida `json5 3.1.0` exige atualizar a restrição de Countries.
 - A proteção do Composer continua ativa. A correção requer fork de Countries, teste de compatibilidade com JSON5 3.1, atualização da dependência no Core API e execução de `composer audit` e PHP CI completos.
+
+## Correção do Countries — 13 de dezembro de 2026
+
+- A correção do fork `countries` foi ligada ao Composer para permitir JSON5 3.1; instalação, auditoria, lint e teste de tarifa fixa em MySQL passaram no PHP CI 49060733298. Suíte e cobertura ainda em execução nesta revisão.
