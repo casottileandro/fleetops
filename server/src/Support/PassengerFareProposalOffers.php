@@ -9,7 +9,7 @@ use Fleetbase\FleetOps\Models\PassengerFareProposal;
 use InvalidArgumentException;
 use Illuminate\Support\Str;
 
-/** Creates a driver offer; fee and fare ceiling are supplied by trusted server policy. */
+/** Creates a driver offer; fee is supplied by trusted server policy. */
 final class PassengerFareProposalOffers
 {
     public static function create(
@@ -17,7 +17,6 @@ final class PassengerFareProposalOffers
         Contact $customer,
         int $fareAmount,
         int $customerFee,
-        int $maximumFare,
         array $pickup,
         array $dropoff,
         string $idempotencyKey
@@ -29,7 +28,7 @@ final class PassengerFareProposalOffers
             throw new InvalidArgumentException('Invalid route or idempotency key.');
         }
 
-        $total = PassengerFareProposalRules::total($fareAmount, $customerFee, 'BRL', $maximumFare);
+        $total = PassengerFareProposalRules::total($fareAmount, $customerFee, 'BRL');
         $prior = PassengerFareProposal::where('company_uuid', $driver->company_uuid)
             ->where('driver_uuid', $driver->uuid)
             ->where('idempotency_key', $idempotencyKey)
