@@ -5,30 +5,31 @@ use PHPUnit\Framework\TestCase;
 
 class PassengerFareProposalRulesTest extends TestCase
 {
-    public function testTotalRequiresPositiveCentsWithinCompanyLimit(): void
+    public function testTotalRequiresPositiveCentsAndChecksOverflow(): void
     {
-        $this->assertSame(2750, Rules::total(2500, 250, 'BRL', 10000));
+        $this->assertSame(2750, Rules::total(2500, 250, 'BRL'));
 
-        foreach ([0, -1, 10001] as $fare) {
+        foreach ([0, -1] as $fare) {
             try {
-                Rules::total($fare, 0, 'BRL', 10000);
+                Rules::total($fare, 0, 'BRL');
                 $this->fail('Invalid fare should be rejected.');
             } catch (InvalidArgumentException $e) {
                 $this->assertSame('Invalid fare proposal terms.', $e->getMessage());
             }
         }
 
-        foreach ([[2500, -1, 'BRL'], [2500, 10001, 'BRL'], [2500, 0, 'USD']] as [$fare, $fee, $currency]) {
+        foreach ([[2500, -1, 'BRL'], [2500, 0, 'USD']] as [$fare, $fee, $currency]) {
             try {
-                Rules::total($fare, $fee, $currency, 10000);
+                Rules::total($fare, $fee, $currency);
                 $this->fail('Invalid fee or currency should be rejected.');
             } catch (InvalidArgumentException $e) {
                 $this->assertSame('Invalid fare proposal terms.', $e->getMessage());
             }
         }
 
+        $this->assertSame(1000000000, Rules::total(1000000000, 0, 'BRL'));
         $this->expectException(InvalidArgumentException::class);
-        Rules::total(1, PHP_INT_MAX, 'BRL', PHP_INT_MAX);
+        Rules::total(1, PHP_INT_MAX, 'BRL');
     }
 
     public function testPassengerCanAcceptAndOwnerDriverCanRevoke(): void
