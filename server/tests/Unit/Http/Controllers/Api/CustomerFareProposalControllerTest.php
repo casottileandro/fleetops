@@ -149,7 +149,7 @@ test('a driver offer is scoped, priced in cents and idempotent', function () {
     $dropoff = ['latitude' => -20.4, 'longitude' => -42.8, 'label' => 'Ponte Nova'];
 
     $offer = fn (int $fare = 2500, ?array $origin = null, string $key = 'offer-key-1') =>
-        PassengerFareProposalOffers::create($driver, $customer, $fare, 250, 10000, $origin ?? $pickup, $dropoff, $key);
+        PassengerFareProposalOffers::create($driver, $customer, $fare, 250, $origin ?? $pickup, $dropoff, $key);
 
     $first = $offer();
     $retry = $offer();
@@ -166,7 +166,7 @@ test('a driver offer is scoped, priced in cents and idempotent', function () {
     expect(fn () => $offer(2500, ['latitude' => 999, 'longitude' => -42.9, 'label' => 'Bad']))
         ->toThrow(InvalidArgumentException::class);
     expect(fn () => $offer(2500, $pickup, 'short'))->toThrow(InvalidArgumentException::class);
-    expect(fn () => $offer(20000, $pickup, 'different-key'))->toThrow(InvalidArgumentException::class);
+    expect(fn () => $offer(0, $pickup, 'different-key'))->toThrow(InvalidArgumentException::class);
 
     $customer->company_uuid = 'company-2';
     expect(fn () => $offer(2500, $pickup, 'different-key'))->toThrow(DomainException::class);
