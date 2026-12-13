@@ -26,8 +26,7 @@ class DriverFareProposalController extends Controller
         }
 
         $settings = NavigatorSettings::get($company);
-        $maximum = $settings['fareProposalMaxCents'];
-        if (!$settings['allowDriverCreateOrders'] || $maximum <= 0) {
+        if (!$settings['allowDriverCreateOrders']) {
             return response()->apiError('Driver fare proposals are disabled.', 403);
         }
 
@@ -53,7 +52,7 @@ class DriverFareProposalController extends Controller
 
         try {
             // The passenger has not selected a payment method; no card fee can be quoted yet.
-            $proposal = PassengerFareProposalOffers::create($driver, $customer, $fare, 0, $maximum, $pickup, $dropoff, $key);
+            $proposal = PassengerFareProposalOffers::create($driver, $customer, $fare, 0, $pickup, $dropoff, $key);
         } catch (InvalidArgumentException $e) {
             return response()->apiError($e->getMessage(), 422);
         } catch (DomainException $e) {
