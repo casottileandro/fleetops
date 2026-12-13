@@ -69,10 +69,10 @@ test('driver offers are disabled by default and require a person token', functio
 
     expect($controller->create(driverFareRequest(driverFareInput(), false))->getStatusCode())->toBe(401)
         ->and($controller->create(driverFareRequest(driverFareInput()))->getStatusCode())->toBe(403)
-        ->and(NavigatorSettings::normalize([])['fareProposalMaxCents'])->toBe(0);
+        ->and(NavigatorSettings::normalize([])['allowDriverCreateOrders'])->toBeFalse();
 
     $db->table('settings')->insert(['key' => NavigatorSettings::PREFIX . 'company-1', 'value' => json_encode([
-        'allowDriverCreateOrders' => true, 'fareProposalMaxCents' => 10000,
+        'allowDriverCreateOrders' => true,
     ])]);
     expect($controller->create(driverFareRequest(driverFareInput()))->getStatusCode())->toBe(404);
 });
@@ -80,7 +80,7 @@ test('driver offers are disabled by default and require a person token', functio
 test('driver proposes a fare only to a passenger in their company and repeats safely', function () {
     $db = driverFareDatabase();
     $db->table('settings')->insert(['key' => NavigatorSettings::PREFIX . 'company-1', 'value' => json_encode([
-        'allowDriverCreateOrders' => true, 'fareProposalMaxCents' => 10000,
+        'allowDriverCreateOrders' => true,
     ])]);
     $db->table('contacts')->insert([
         ['uuid' => 'customer-1', 'company_uuid' => 'company-1', 'public_id' => 'contact-1', 'type' => 'customer'],
@@ -103,8 +103,9 @@ test('driver proposes a fare only to a passenger in their company and repeats sa
     $changed = $input;
     $changed['fare_amount'] = 3000;
     expect($controller->create(driverFareRequest($changed))->getStatusCode())->toBe(409);
-    $changed['fare_amount'] = 10001;
-    expect($controller->create(driverFareRequest($changed))->getStatusCode())->toBe(422);
+    $highFare = driverFareRequest([...$input, 'fare_amount' => 100000000]);
+    $highFare->headers->set('Idempotency-Key', 'high-fare-offer-123');
+    expect($controller->create($highFare)->getStatusCode())->toBe(200);
     $changed['fare_amount'] = '2500';
     expect($controller->create(driverFareRequest($changed))->getStatusCode())->toBe(422);
     $changed = $input;
