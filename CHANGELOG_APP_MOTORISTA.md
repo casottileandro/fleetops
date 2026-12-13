@@ -142,3 +142,7 @@
 ## Correção do Countries — 13 de dezembro de 2026
 
 - A correção do fork `countries` foi ligada ao Composer para permitir JSON5 3.1; instalação, auditoria, lint e teste de tarifa fixa em MySQL passaram no PHP CI 49060733298. Suíte e cobertura ainda em execução nesta revisão.
+
+## Correção da concorrência — 13 de dezembro de 2026
+
+- Corrigida a tentativa de recuperação após colisão simultânea da chave de idempotência na criação da proposta do motorista: a rota ainda passava o antigo argumento de teto `$maximum`, removido do serviço. O mesmo pedido concorrente poderá recuperar a proposta existente; termos diferentes continuam retornando conflito. A integração real com duas conexões MySQL e a entrega de notificação ao passageiro seguem pendentes.
