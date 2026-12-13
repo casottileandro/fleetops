@@ -127,3 +127,9 @@
 ## Configuração pública da proposta — 12 de dezembro de 2026
 
 - O endpoint autenticado de configurações do Navigator passou a informar `fare_proposal_max_cents` somente quando a criação pelo motorista está habilitada; zero oculta o envio da oferta. O servidor mantém sua validação independente do valor enviado pelo aplicativo.
+
+## Tarifa sem teto prévio — 13 de dezembro de 2026
+
+- Removida a configuração obrigatória `fareProposalMaxCents`. A permissão existente `allowDriverCreateOrders` habilita propostas; o endpoint informa `allow_driver_fare_proposals` ao Navigator.
+- O motorista define o valor conforme a corrida concreta. Servidor e aplicativo continuam exigindo valor positivo em centavos, moeda BRL, rota válida, passageiro autenticado e chave de idempotência; o servidor bloqueia transbordamento de inteiro.
+- Testes incluem oferta de valor alto sem limite configurado. O teto citado nas entradas anteriores corresponde a uma versão intermediária e foi removido nesta revisão.
