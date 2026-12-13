@@ -133,3 +133,8 @@
 - Removida a configuração obrigatória `fareProposalMaxCents`. A permissão existente `allowDriverCreateOrders` habilita propostas; o endpoint informa `allow_driver_fare_proposals` ao Navigator.
 - O motorista define o valor conforme a corrida concreta. Servidor e aplicativo continuam exigindo valor positivo em centavos, moeda BRL, rota válida, passageiro autenticado e chave de idempotência; o servidor bloqueia transbordamento de inteiro.
 - Testes incluem oferta de valor alto sem limite configurado. O teto citado nas entradas anteriores corresponde a uma versão intermediária e foi removido nesta revisão.
+
+## Novo bloqueio de dependência — 13 de dezembro de 2026
+
+- Após remover o teto, as verificações isoladas da proposta, contrato Postman e Ember passaram. O PHP CI completo parou antes dos testes: a cadeia `core-api` → `fleetbase/countries 0.9.0` exige `colinodell/json5 ^1|^2`, e essas versões passaram a ser bloqueadas pelo aviso `PKSA-s9y9-sdrj-61sj` publicado em 12/12. A versão corrigida `json5 3.1.0` exige atualizar a restrição de Countries.
+- A proteção do Composer continua ativa. A correção requer fork de Countries, teste de compatibilidade com JSON5 3.1, atualização da dependência no Core API e execução de `composer audit` e PHP CI completos.
