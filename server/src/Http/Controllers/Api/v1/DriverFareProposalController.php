@@ -64,7 +64,7 @@ class DriverFareProposalController extends Controller
                 throw $e;
             }
             try {
-                $proposal = PassengerFareProposalOffers::create($driver, $customer, $fare, 0, $maximum, $pickup, $dropoff, $key);
+                $proposal = PassengerFareProposalOffers::create($driver, $customer, $fare, 0, $pickup, $dropoff, $key);
             } catch (DomainException $conflict) {
                 return response()->apiError($conflict->getMessage(), 409);
             }
