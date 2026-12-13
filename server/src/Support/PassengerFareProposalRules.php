@@ -16,9 +16,9 @@ final class PassengerFareProposalRules
     public const DRIVER_INITIATED = 'driver_initiated';
     public const PASSENGER_REQUEST = 'passenger_request';
 
-    public static function total(int $fareAmount, int $customerFee, string $currency, int $maximumFare): int
+    public static function total(int $fareAmount, int $customerFee, string $currency): int
     {
-        if ($currency !== 'BRL' || $fareAmount <= 0 || $maximumFare <= 0 || $fareAmount > $maximumFare || $customerFee < 0 || $customerFee > $maximumFare) {
+        if ($currency !== 'BRL' || $fareAmount <= 0 || $customerFee < 0) {
             throw new InvalidArgumentException('Invalid fare proposal terms.');
         }
 
