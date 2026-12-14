@@ -152,12 +152,21 @@ test('the offer stays available when the notification dispatcher fails', functio
             throw new RuntimeException('Push queue unavailable.');
         }
     });
-    Log::shouldReceive('warning')->once();
+    $logger = new class {
+        public int $warnings = 0;
+
+        public function warning(string $message, array $context): void
+        {
+            $this->warnings++;
+        }
+    };
+    Log::swap($logger);
     session(['company' => 'company-1']);
 
     $response = (new DriverFareProposalController())->create(driverFareRequest(driverFareInput()));
     expect($response->getStatusCode())->toBe(200)
-        ->and($db->table('passenger_fare_proposals')->count())->toBe(1);
+        ->and($db->table('passenger_fare_proposals')->count())->toBe(1)
+        ->and($logger->warnings)->toBe(1);
 });
 
 test('only the offering driver can revoke a pending proposal', function () {
