@@ -38,6 +38,8 @@ class PassengerFareProposed extends Notification implements ShouldQueue, SendsTo
         return [FcmChannel::class, ApnChannel::class, PushAppChannel::class];
     }
 
+    // Provider-specific message conversion requires live push credentials and is validated on devices.
+    // @codeCoverageIgnoreStart
     public function toFcm($notifiable)
     {
         return PushNotification::createFcmMessage($this->title, $this->message, $this->data);
@@ -47,4 +49,5 @@ class PassengerFareProposed extends Notification implements ShouldQueue, SendsTo
     {
         return PushNotification::createApnMessage($this->title, $this->message, $this->data, 'view_fare_proposal');
     }
+    // @codeCoverageIgnoreEnd
 }
