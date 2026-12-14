@@ -61,7 +61,12 @@ final class PassengerFareProposalOffers
         $proposal->uuid = (string) Str::uuid();
         $proposal->save();
 
-        return $proposal->refresh();
+        // refresh() reloads database defaults but clears Eloquent's creation marker.
+        // The controller uses that marker to send one notification per new offer.
+        $proposal->refresh();
+        $proposal->wasRecentlyCreated = true;
+
+        return $proposal;
     }
 
     private static function validPoint(array $point): bool
