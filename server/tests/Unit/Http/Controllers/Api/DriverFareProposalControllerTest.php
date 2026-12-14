@@ -12,6 +12,7 @@ use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Log;
 
 function driverFareDatabase(): SQLiteConnection
 {
@@ -135,6 +136,28 @@ test('driver proposes a fare only to a passenger in their company and repeats sa
     $request = driverFareRequest($input);
     $request->headers->remove('Idempotency-Key');
     expect($controller->create($request)->getStatusCode())->toBe(422);
+});
+
+test('the offer stays available when the notification dispatcher fails', function () {
+    $db = driverFareDatabase();
+    $db->table('settings')->insert(['key' => NavigatorSettings::PREFIX . 'company-1', 'value' => json_encode([
+        'allowDriverCreateOrders' => true,
+    ])]);
+    $db->table('contacts')->insert([
+        'uuid' => 'customer-1', 'company_uuid' => 'company-1', 'public_id' => 'contact-1', 'type' => 'customer',
+    ]);
+    app()->instance(NotificationDispatcher::class, new class {
+        public function send($notifiables, $notification): void
+        {
+            throw new RuntimeException('Push queue unavailable.');
+        }
+    });
+    Log::shouldReceive('warning')->once();
+    session(['company' => 'company-1']);
+
+    $response = (new DriverFareProposalController())->create(driverFareRequest(driverFareInput()));
+    expect($response->getStatusCode())->toBe(200)
+        ->and($db->table('passenger_fare_proposals')->count())->toBe(1);
 });
 
 test('only the offering driver can revoke a pending proposal', function () {
