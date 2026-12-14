@@ -128,6 +128,15 @@ test('invalid payment or another customer never starts order creation', function
     expect($db->table('acceptance_markers')->count())->toBe(0);
 });
 
+test('a pending proposal linked to an existing order cannot create another trip', function () {
+    $db = fareAcceptanceDatabase();
+    $db->table('passenger_fare_proposals')->where('uuid', 'proposal-1')->update(['order_uuid' => 'existing-order']);
+
+    expect(fn () => PassengerFareProposalAcceptance::accept('proposal-1', 'customer-1', 'company-1', 'cash', fareAcceptanceBuilder($db)))
+        ->toThrow(DomainException::class);
+    expect($db->table('acceptance_markers')->count())->toBe(0);
+});
+
 test('a failed order or mismatched amount rolls back every write and keeps the offer pending', function () {
     $db = fareAcceptanceDatabase();
     $throws = function (PassengerFareProposal $proposal) use ($db) {
