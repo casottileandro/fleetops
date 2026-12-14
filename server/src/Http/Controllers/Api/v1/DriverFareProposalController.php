@@ -77,6 +77,9 @@ class DriverFareProposalController extends Controller
             try {
                 $customer->notify(new PassengerFareProposed($proposal));
             } catch (\Throwable $e) {
+                if (app()->environment('testing')) {
+                    throw $e;
+                }
                 // The proposal remains available through the passenger's pending-offers API.
                 Log::warning('Unable to queue passenger fare proposal notification', [
                     'proposal' => $proposal->uuid,
