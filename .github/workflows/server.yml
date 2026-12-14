@@ -10,7 +10,21 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: test
+          MYSQL_DATABASE: fleetops_fare_test
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h localhost -ptest"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
 
     steps:
     - name: Checkout code
@@ -19,12 +33,15 @@ jobs:
     - name: Setup PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.2'
+        php-version: '8.4'
         extensions: mbstring, xml, gd, zip, pdo_mysql, sockets, intl, bcmath, gmp 
         coverage: xdebug
 
     - name: Update and Install additional packages
       run: |
+        # The hosted runner includes an optional Microsoft apt source. Its intermittent
+        # 403 must not block installation of Ubuntu packages used by this PHP job.
+        sudo grep -rl 'packages.microsoft.com' /etc/apt/sources.list.d/ | xargs -r sudo rm -f
         sudo apt-get update
         sudo apt-get install -y libzip-dev libgd-dev libfreetype6-dev libjpeg-dev libpng-dev imagemagick libmagickwand-dev libmemcached-dev libgeos-dev libgmp-dev default-mysql-client libicu-dev
       
@@ -37,8 +54,19 @@ jobs:
     - name: Install dependencies
       run: composer install --prefer-dist --no-progress
 
+    - name: Audit installed dependencies
+      run: composer audit
+
     - name: Run Lint
       run: composer lint
+
+    - name: Test fixed fare with MySQL spatial data
+      env:
+        FARE_MYSQL_SPATIAL_TEST: '1'
+        FARE_MYSQL_DATABASE: fleetops_fare_test
+        FARE_MYSQL_USER: root
+        FARE_MYSQL_PASSWORD: test
+      run: php scripts/pest-runner.php --debug --display-errors --filter='real MySQL persists both route points' server/tests/Unit/Support/DriverFareOrdersTest.php
 
     - name: Run Tests
       run: composer test:unit

@@ -1,0 +1,41 @@
+name: Fare proposal checks
+
+on:
+  push:
+    branches: [feat/passenger-fare-proposals]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  isolated-php:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mbstring, xml, pdo_sqlite
+          coverage: none
+      - name: Check syntax
+        run: |
+          php -l server/src/Support/PassengerFareProposalRules.php
+          php -l server/migrations/2026_12_06_000001_create_passenger_fare_proposals_table.php
+          php -l server/tests/Unit/Support/PassengerFareProposalRulesTest.php
+          php -l server/tests/Unit/PassengerFareProposalMigrationTest.php
+      - name: Install isolated test dependencies
+        run: |
+          mkdir -p "$RUNNER_TEMP/fare-proposal-deps"
+          printf '{}' > "$RUNNER_TEMP/fare-proposal-deps/composer.json"
+          composer require --working-dir="$RUNNER_TEMP/fare-proposal-deps" --no-interaction --no-progress 'illuminate/database:^12.0' 'phpunit/phpunit:^11.0'
+      - name: Test domain rules
+        env:
+          FARE_TEST_VENDOR_AUTOLOAD: ${{ runner.temp }}/fare-proposal-deps/vendor/autoload.php
+        run: "$RUNNER_TEMP/fare-proposal-deps/vendor/bin/phpunit --bootstrap server/tests/fare-proposal-bootstrap.php server/tests/Unit/Support/PassengerFareProposalRulesTest.php"
+      - name: Test migration on SQLite
+        env:
+          FARE_TEST_VENDOR_AUTOLOAD: ${{ runner.temp }}/fare-proposal-deps/vendor/autoload.php
+        run: "$RUNNER_TEMP/fare-proposal-deps/vendor/bin/phpunit --bootstrap server/tests/fare-proposal-bootstrap.php server/tests/Unit/PassengerFareProposalMigrationTest.php"

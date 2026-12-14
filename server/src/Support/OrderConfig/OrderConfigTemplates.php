@@ -5,6 +5,7 @@ namespace Fleetbase\FleetOps\Support\OrderConfig;
 use Fleetbase\FleetOps\Contracts\OrderConfigTemplate;
 use Fleetbase\FleetOps\Models\OrderConfig;
 use Fleetbase\FleetOps\Support\OrderConfig\Templates\PassengerTemplate;
+use Fleetbase\FleetOps\Support\OrderConfig\Templates\DriverFareTemplate;
 use Fleetbase\FleetOps\Support\OrderConfig\Templates\TransportTemplate;
 use Fleetbase\Models\Company;
 use Illuminate\Support\Str;
@@ -21,6 +22,7 @@ class OrderConfigTemplates
     protected static array $templates = [
         'transport' => TransportTemplate::class,
         'passenger' => PassengerTemplate::class,
+        'driver_fare' => DriverFareTemplate::class,
     ];
 
     /**

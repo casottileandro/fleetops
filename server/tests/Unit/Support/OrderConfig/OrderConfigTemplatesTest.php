@@ -3,6 +3,7 @@
 use Fleetbase\FleetOps\Support\OrderConfig\OrderConfigPolicies;
 use Fleetbase\FleetOps\Support\OrderConfig\OrderConfigTemplates;
 use Fleetbase\FleetOps\Support\OrderConfig\Templates\PassengerTemplate;
+use Fleetbase\FleetOps\Support\OrderConfig\Templates\DriverFareTemplate;
 use Fleetbase\FleetOps\Support\OrderConfig\Templates\TransportTemplate;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
@@ -54,6 +55,13 @@ test('the registry describes its templates and refuses unknown ones', function (
             'description' => (new PassengerTemplate())->description(),
             'steps'       => ['Trip requested', 'Finding a driver', 'Driver on the way', 'Driver has arrived', 'Trip in progress', 'Trip completed'],
             'summary'     => ['steps' => count((new PassengerTemplate())->attributes()['flow']), 'policies' => 6, 'triggers' => count((new PassengerTemplate())->attributes()['triggers']) + array_sum(array_map(fn ($activity) => count($activity['actions']), (new PassengerTemplate())->attributes()['flow'])), 'custom_fields' => count((new PassengerTemplate())->customFields())],
+        ],
+        [
+            'key' => 'driver_fare',
+            'name' => 'Driver fare proposal',
+            'description' => (new DriverFareTemplate())->description(),
+            'steps' => ['Trip requested', 'Finding a driver', 'Driver on the way', 'Driver has arrived', 'Trip in progress', 'Trip completed'],
+            'summary' => ['steps' => count((new DriverFareTemplate())->attributes()['flow']), 'policies' => 6, 'triggers' => count((new DriverFareTemplate())->attributes()['triggers']) + array_sum(array_map(fn ($activity) => count($activity['actions']), (new DriverFareTemplate())->attributes()['flow'])), 'custom_fields' => count((new DriverFareTemplate())->customFields())],
         ],
     ])
         ->and(OrderConfigTemplates::has('passenger'))->toBeTrue()
@@ -199,7 +207,7 @@ test('extensions register their own templates by key, and an unknown template ma
 
         expect(OrderConfigTemplates::has('freight'))->toBeTrue()
             ->and(OrderConfigTemplates::get('freight'))->toBeInstanceOf(OrderConfigTemplatesFreightTemplate::class)
-            ->and(array_column(OrderConfigTemplates::describe(), 'key'))->toBe(['transport', 'passenger', 'freight'])
+            ->and(array_column(OrderConfigTemplates::describe(), 'key'))->toBe(['transport', 'passenger', 'driver_fare', 'freight'])
             ->and(Arr::only(OrderConfigTemplates::attributes('freight'), ['name', 'key', 'namespace', 'tags']))->toBe([
                 'name'      => 'Freight',
                 'key'       => 'freight',
@@ -213,4 +221,23 @@ test('extensions register their own templates by key, and an unknown template ma
     // Refused before any config is looked up or made.
     expect(fn () => OrderConfigTemplates::create('limousine', new Fleetbase\Models\Company()))->toThrow(InvalidArgumentException::class, 'No order config template named limousine.')
         ->and(OrderConfigTemplates::has('freight'))->toBeFalse();
+});
+
+test('driver fare trips preserve the accepted price and avoid charging direct Pix twice', function () {
+    $attributes = OrderConfigTemplates::attributes('driver_fare');
+    $policies = $attributes['policies'];
+
+    expect($attributes['key'])->toBe('driver_fare')
+        ->and($attributes['namespace'])->toBe('system:order-config:driver_fare')
+        ->and($policies['dispatch']['adhoc']['customer_orders'])->toBeFalse()
+        ->and($policies['dispatch']['matching']['vehicle_type'])->toBeFalse()
+        ->and($policies['customer']['ordering'])->toBe([
+            'payment_methods' => ['cash', 'pix_direct'],
+            'require_quote' => true,
+            'require_settlement' => [],
+        ])
+        ->and($policies['pricing']['reprice_on_completion'])->toBeFalse()
+        ->and(array_column($attributes['flow']['completed']['actions'], 'action'))->toBe(['notify_customer', 'close_chat'])
+        ->and(array_column($attributes['triggers'], 'event'))->not->toContain('dispatch.offer_exhausted')
+        ->and((new DriverFareTemplate())->customFields())->toBe((new PassengerTemplate())->customFields());
 });

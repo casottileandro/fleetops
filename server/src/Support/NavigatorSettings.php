@@ -172,6 +172,7 @@ class NavigatorSettings
             'driver_order_waypoints_need_approval'  => $settings['driverOrderWaypointsNeedApproval'],
             // Whether the app offers creating a new order (+ on Jobs, Home, Route's add menu), and how.
             'allow_driver_create_orders'            => $settings['allowDriverCreateOrders'],
+            'allow_driver_fare_proposals'          => $settings['allowDriverCreateOrders'],
             'driver_create_orders'                  => static::driverCreateOrdersFor($companyUuid, $settings),
         ];
     }
