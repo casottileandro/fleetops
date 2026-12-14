@@ -8,6 +8,7 @@ use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\SQLiteConnection;
+use Illuminate\Contracts\Notifications\Dispatcher as NotificationDispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Notification;
@@ -82,6 +83,7 @@ test('driver offers are disabled by default and require a person token', functio
 test('driver proposes a fare only to a passenger in their company and repeats safely', function () {
     $db = driverFareDatabase();
     Notification::fake();
+    app()->instance(NotificationDispatcher::class, Notification::getFacadeRoot());
     $db->table('settings')->insert(['key' => NavigatorSettings::PREFIX . 'company-1', 'value' => json_encode([
         'allowDriverCreateOrders' => true,
     ])]);
