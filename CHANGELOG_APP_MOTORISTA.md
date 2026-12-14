@@ -146,3 +146,9 @@
 ## Correção da concorrência — 13 de dezembro de 2026
 
 - Corrigida a tentativa de recuperação após colisão simultânea da chave de idempotência na criação da proposta do motorista: a rota ainda passava o antigo argumento de teto `$maximum`, removido do serviço. O mesmo pedido concorrente poderá recuperar a proposta existente; termos diferentes continuam retornando conflito. A integração real com duas conexões MySQL e a entrega de notificação ao passageiro seguem pendentes.
+
+## Aviso da proposta ao passageiro — 14 de dezembro de 2026
+
+- A criação de uma proposta passa a enfileirar uma notificação push em português ao contato passageiro, com somente o identificador da proposta. A consulta autenticada do aplicativo recupera valor, trajeto e validade.
+- A repetição da mesma chave de idempotência não enfileira outro aviso. Caso a fila de notificações falhe, a proposta continua disponível na consulta periódica do aplicativo e a falha é registrada no servidor.
+- Teste de notificação simulada verifica destinatário, identificador e ausência de duplicação. Ainda faltam envio real em Android/iOS e teste integrado com o aplicativo antes de publicar.
