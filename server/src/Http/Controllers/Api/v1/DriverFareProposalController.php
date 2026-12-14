@@ -4,6 +4,7 @@ namespace Fleetbase\FleetOps\Http\Controllers\Api\v1;
 
 use DomainException;
 use Fleetbase\FleetOps\Models\Contact;
+use Fleetbase\FleetOps\Notifications\PassengerFareProposed;
 use Fleetbase\FleetOps\Support\PassengerFareProposalDecisions;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Fleetbase\FleetOps\Support\DriverToken;
@@ -13,6 +14,7 @@ use Fleetbase\Http\Controllers\Controller;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use InvalidArgumentException;
+use Illuminate\Support\Facades\Log;
 
 /** A signed-in driver proposes a fare to a passenger in the same organization. */
 class DriverFareProposalController extends Controller
@@ -70,6 +72,18 @@ class DriverFareProposalController extends Controller
             }
         }
         // @codeCoverageIgnoreEnd
+
+        if ($proposal->wasRecentlyCreated) {
+            try {
+                $customer->notify(new PassengerFareProposed($proposal));
+            } catch (\Throwable $e) {
+                // The proposal remains available through the passenger's pending-offers API.
+                Log::warning('Unable to queue passenger fare proposal notification', [
+                    'proposal' => $proposal->uuid,
+                    'error' => $e->getMessage(),
+                ]);
+            }
+        }
 
         return response()->json([
             'id' => $proposal->uuid,
