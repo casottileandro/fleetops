@@ -3,12 +3,14 @@
 use Fleetbase\FleetOps\Http\Controllers\Api\v1\DriverFareProposalController;
 use Fleetbase\FleetOps\Models\Contact;
 use Fleetbase\FleetOps\Models\Driver;
+use Fleetbase\FleetOps\Notifications\PassengerFareProposed;
 use Fleetbase\FleetOps\Support\NavigatorSettings;
 use Illuminate\Database\ConnectionResolver;
 use Illuminate\Database\Eloquent\Model as EloquentModel;
 use Illuminate\Database\SQLiteConnection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Notification;
 
 function driverFareDatabase(): SQLiteConnection
 {
@@ -79,6 +81,7 @@ test('driver offers are disabled by default and require a person token', functio
 
 test('driver proposes a fare only to a passenger in their company and repeats safely', function () {
     $db = driverFareDatabase();
+    Notification::fake();
     $db->table('settings')->insert(['key' => NavigatorSettings::PREFIX . 'company-1', 'value' => json_encode([
         'allowDriverCreateOrders' => true,
     ])]);
@@ -99,6 +102,15 @@ test('driver proposes a fare only to a passenger in their company and repeats sa
         ->and($response->getData(true))->not->toHaveKeys(['company_uuid', 'driver_uuid', 'idempotency_key'])
         ->and($controller->create(driverFareRequest($input))->getData(true)['id'])->toBe($response->getData(true)['id'])
         ->and($db->table('passenger_fare_proposals')->count())->toBe(1);
+    Notification::assertCount(1);
+    Notification::assertSentTo(
+        Contact::where('uuid', 'customer-1')->first(),
+        PassengerFareProposed::class,
+        fn (PassengerFareProposed $notification) => $notification->data === [
+            'type' => 'fare_proposal',
+            'id' => $response->getData(true)['id'],
+        ]
+    );
 
     $changed = $input;
     $changed['fare_amount'] = 3000;
